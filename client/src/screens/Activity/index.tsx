@@ -151,7 +151,6 @@ export default function ActivityScreen({ embedded = false }: { embedded?: boolea
         <div className="mb-4">{controls}</div>
       ) : (
         <PageHeader
-          icon={ActivityIcon}
           title={tr("v5_tab_tasks", undefined, "Tasks")}
           description={tr(
             "activity_description_v2",

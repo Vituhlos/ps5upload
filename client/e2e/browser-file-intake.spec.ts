@@ -26,7 +26,7 @@ test("browser payload selection sends bytes only after the Send action", async (
   await expect(page.getByText("Sent 7 bytes to the loader.", { exact: true })).toBeVisible();
 });
 
-test("browser files stage to the server and enter review without starting a transfer", async ({ page }) => {
+for (const method of ["pick", "drop"]) test(`browser files (${method}) stage to the server and enter review without starting a transfer`, async ({ page }) => {
   let staged = 0;
   let transfers = 0;
   await page.addInitScript(() => window.localStorage.setItem("ps5upload.host", "192.168.1.100"));
@@ -45,11 +45,25 @@ test("browser files stage to the server and enter review without starting a tran
     await route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
   });
   await page.goto("/upload", { waitUntil: "domcontentloaded" });
-  const picker = page.getByRole("button", { name: "From this device…", exact: true });
-  const chooser = page.waitForEvent("filechooser");
-  await picker.click();
-  await (await chooser).setFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
+  const drop = page.getByTestId("send-drop");
+  const servers = drop.getByRole("button", { name: "Browse a server", exact: true });
+  await expect(servers).toHaveCount(2);
+  if (method === "drop") {
+    const dataTransfer = await page.evaluateHandle(() => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(["hello"], "notes.txt", { type: "text/plain" }));
+      return transfer;
+    });
+    await drop.dispatchEvent("drop", { dataTransfer });
+  } else {
+    const picker = page.getByRole("button", { name: "From this device…", exact: true });
+    const chooser = page.waitForEvent("filechooser");
+    await picker.click();
+    await (await chooser).setFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
+  }
   await expect.poll(() => staged).toBe(1);
   await expect(page.getByText("/tmp/test-upload/notes.txt", { exact: true }).first()).toBeVisible();
+  await expect(drop).toHaveAttribute("data-compact", "true");
+  await expect(servers).toHaveCount(2);
   expect(transfers).toBe(0);
 });

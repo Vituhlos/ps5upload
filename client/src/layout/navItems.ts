@@ -146,7 +146,7 @@ export const NAV_ITEMS: NavItem[] = [
     fallback: "Shared Folders",
     icon: FolderSync,
   },
-  { to: "/volumes", key: "volumes", fallback: "Volumes", icon: HardDrive },
+  { to: "/volumes", key: "storage", fallback: "Storage", icon: HardDrive },
   {
     to: "/cleanup",
     key: "cleanup_nav",
@@ -157,8 +157,8 @@ export const NAV_ITEMS: NavItem[] = [
   // The console itself: its hardware, what runs on it, who is signed in, playing it remotely.
   {
     to: "/console",
-    key: "v5_tab_console",
-    fallback: "Console",
+    key: "hardware_title",
+    fallback: "Hardware",
     icon: Cpu,
     section: { key: "nav_section_console", fallback: "Console" },
   },
@@ -286,7 +286,8 @@ export const THANKS_NAV_ITEM: NavItem = {
   icon: Heart,
 };
 
-/** Above every section, in this order; none can be hidden. */
+/** Above every section in More and the palette, in this order; none can be hidden. The sidebar shows
+ *  the first two (SIDEBAR_TOP). */
 export const FIXED_NAV_ITEMS: readonly NavItem[] = [HOME_NAV_ITEM, PLAY_NAV_ITEM, ROOMS_NAV_ITEM, BUG_REPORT_NAV_ITEM, THANKS_NAV_ITEM];
 
 /** Whether a screen is pinned (never hidden, never counted as hidden). */
@@ -415,26 +416,95 @@ export function navItemOffered(
 }
 
 /**
- * The desktop sidebar's sections: every screen in its section, minus the ones the user hid
- * (and beta screens while beta is off, and what the browser build can't offer).
- *
- * Grouped BEFORE filtering: a section's header rides on its first screen, so hiding that
- * screen and grouping afterwards would fold the rest of the section into the one above. A
- * section with nothing left in it goes.
+ * What the desktop sidebar lists: the screens people open, few enough to fit without scrolling.
+ * NAV_ITEMS stays the full list, for More and the command palette. A screen left out here opens from
+ * the one it belongs to (NAV_WITHIN), and can still be pinned.
  */
+export const SIDEBAR_SECTIONS: ReadonlyArray<{ section: NavGroup["section"]; screens: readonly string[] }> = [
+  {
+    section: { key: "nav_section_games_mods", fallback: "Games & Content" },
+    screens: ["/games", "/send", "/workshop", "/saves", "/cheats", "/captures"],
+  },
+  {
+    section: { key: "nav_section_console", fallback: "Console" },
+    screens: ["/files", "/volumes", "/payloads", "/console", "/accounts", "/console-backup"],
+  },
+];
+
+/** At the sidebar's foot, under the sections. */
+export const SIDEBAR_FOOT: readonly string[] = ["/settings", "/faq"];
+
+/** Always at the sidebar's top, above the sections. */
+export const SIDEBAR_TOP: readonly NavItem[] = [HOME_NAV_ITEM, PLAY_NAV_ITEM];
+
+/**
+ * Screens the sidebar leaves out, and the one each opens from: that one shows as open while they
+ * are, and links to them (components/RelatedScreens). Connection opens from the console at the top
+ * of the sidebar and Notifications from the bell, so they are in no other screen.
+ */
+export const NAV_WITHIN: Readonly<Record<string, string>> = {
+  "/tasks": "/home",
+  "/rooms": "/play",
+  "/share": "/files",
+  "/shared-folders": "/files",
+  "/cleanup": "/volumes",
+  "/shell": "/settings",
+  "/mcp-api": "/settings",
+  "/bug-report": "/faq",
+  "/thanks": "/faq",
+};
+
+/** The screens that open from `to`, in the full list's order. */
+export function screensWithin(to: string): NavItem[] {
+  return [...NAV_ITEMS, ...FIXED_NAV_ITEMS].filter((i) => NAV_WITHIN[i.to] === to);
+}
+
+/** Whether the sidebar lists this screen in a section or at its foot (so hiding it hides something). */
+export function inSidebar(to: string): boolean {
+  return SIDEBAR_FOOT.includes(to) || SIDEBAR_SECTIONS.some((g) => g.screens.includes(to));
+}
+
+/** These screens, minus the ones the user hid, beta ones while beta is off, and what this build
+ *  can't offer. */
+function shownOf(
+  screens: readonly string[],
+  hidden: readonly string[],
+  betaEnabled: boolean,
+  inBrowser: boolean,
+  macOrLinux: boolean,
+): NavItem[] {
+  return screens
+    .map((to) => NAV_ITEMS.find((i) => i.to === to))
+    .filter(
+      (i): i is NavItem =>
+        !!i &&
+        navItemVisible(i, betaEnabled) &&
+        navItemOffered(i, { inBrowser, macOrLinux }) &&
+        !hidden.includes(i.to),
+    );
+}
+
+/** The desktop sidebar's sections, with what shows in each. A section with nothing left in it goes. */
 export function sidebarGroups(
   hidden: readonly string[],
   betaEnabled: boolean,
   inBrowser: boolean,
   macOrLinux = true,
 ): NavGroup[] {
-  const shown = (i: NavItem) =>
-    navItemVisible(i, betaEnabled) &&
-    navItemOffered(i, { inBrowser, macOrLinux }) &&
-    !hidden.includes(i.to);
-  return groupNavItems(NAV_ITEMS)
-    .map((g) => ({ section: g.section, items: g.items.filter(shown) }))
-    .filter((g) => g.items.length > 0);
+  return SIDEBAR_SECTIONS.map((g) => ({
+    section: g.section,
+    items: shownOf(g.screens, hidden, betaEnabled, inBrowser, macOrLinux),
+  })).filter((g) => g.items.length > 0);
+}
+
+/** What shows at the sidebar's foot. */
+export function sidebarFoot(
+  hidden: readonly string[],
+  betaEnabled: boolean,
+  inBrowser: boolean,
+  macOrLinux = true,
+): NavItem[] {
+  return shownOf(SIDEBAR_FOOT, hidden, betaEnabled, inBrowser, macOrLinux);
 }
 
 /**

@@ -471,7 +471,6 @@ export default function FirstRunScreen() {
       {replaceDialog}
       {addressDialog}
       <PageHeader
-        icon={Sparkles}
         title={tr("first_run_title", undefined, "Set up your PS5")}
         description={tr(
           "first_run_description_v3",

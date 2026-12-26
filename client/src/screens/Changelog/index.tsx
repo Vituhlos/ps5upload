@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadBundledDoc } from "../../lib/bundledDoc";
 import { recentChangelog } from "../../lib/changelogDoc";
-import { Sparkles, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { openExternalUrl as openExternal } from "../../lib/openExternalUrl";
 
 import {
@@ -62,7 +62,6 @@ export default function ChangelogScreen({ embedded = false }: { embedded?: boole
         <div className="mb-4">{fullHistory}</div>
       ) : (
         <PageHeader
-          icon={Sparkles}
           title={tr("whats_new", undefined, "What's new")}
           description={tr(
             "changelog_description_v2",

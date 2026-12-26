@@ -8,11 +8,11 @@ test("guides a disconnected user through primary navigation and recovery", async
   // serves any same-origin /api probe as inert app HTML in this test setup.
   await page.goto("/home", { waitUntil: "domcontentloaded" });
 
-  // A fresh profile's sidebar lists every screen: nothing is hidden behind More
-  // until the user hides it.
+  // The sidebar has the main screens; the others open from the screen they belong to, and More
+  // lists every one.
   const primary = page.getByRole("navigation", { name: "Primary" });
   await expect(primary.getByRole("link", { name: "Home" })).toBeVisible();
-  for (const shown of ["Games", "Files", "Console", "Activity & Logs", "Upload & Install", "Workshop"]) {
+  for (const shown of ["Games", "Files", "Hardware", "Storage", "Upload & Install", "Workshop"]) {
     await expect(primary.getByRole("link", { name: shown, exact: true })).toBeVisible();
   }
 
@@ -20,19 +20,13 @@ test("guides a disconnected user through primary navigation and recovery", async
     page.getByRole("heading", { name: "Connect a PS5 to get started" }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Connect PS5" })).toBeVisible();
-  await expect(page.getByText("Connect to your PS5 to see live telemetry.")).toBeVisible();
-  // Anchored, because `hasText` is a case-insensitive substring match: the
-  // blocker line under every disabled tile reads "The ps5upload engine is
-  // offline.", so an unanchored filter can match other tiles — a strict-mode
-  // violation whenever the engine probe happens to land as offline.
-  await expect(
-    page.locator('[aria-disabled="true"]').filter({ hasText: /^Upload & Install/ }),
-  ).toBeVisible();
+  // Adding a PS5 comes first: nothing to play on, and no console line without one.
+  await expect(page.getByTestId("home-play")).toHaveCount(0);
 
   // More lists every screen too (and is where hidden ones come back). Scoped to the
   // page body: the sidebar carries the same links.
   const body = page.getByRole("main");
-  await page.getByRole("link", { name: "More" }).click();
+  await page.goto("/more", { waitUntil: "domcontentloaded" });
   // Wait for More itself: Home also has a "Tasks" link, and Home stays in the page (hidden)
   // after the switch, so a click aimed at it would wait on a link that never shows again.
   await expect(page.getByRole("heading", { name: "More" })).toBeVisible();
@@ -43,7 +37,7 @@ test("guides a disconnected user through primary navigation and recovery", async
   await expect(page.getByRole("tab", { name: /history/i })).toBeVisible();
   await expect(page.getByText("No activity yet")).toBeVisible();
 
-  await page.getByRole("link", { name: "More" }).click();
+  await page.goto("/more", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "More" })).toBeVisible();
   await expect(body.getByRole("link", { name: "Upload & Install" })).toBeVisible();
   await expect(body.getByRole("link", { name: "Settings" })).toBeVisible();

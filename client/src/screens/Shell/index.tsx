@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  TerminalSquare,
   Send,
   AlertTriangle,
   Trash2,
@@ -170,7 +169,6 @@ export default function ShellScreen() {
   return (
     <div className="app-page flex h-full flex-col">
       <PageHeader
-        icon={TerminalSquare}
         title={tr("shell_title", undefined, "Shell")}
         description={tr(
           "shell_description_v2",

@@ -1,5 +1,6 @@
 import { HelpCircle, Info, Sparkles } from "lucide-react";
 
+import { RelatedScreens } from "../../components/RelatedScreens";
 import TabbedShell, { type TabbedShellTab } from "../../layout/TabbedShell";
 import { useTr } from "../../state/lang";
 import AboutScreen from "../About";
@@ -21,11 +22,6 @@ export default function HelpScreen() {
       icon: HelpCircle,
       key: "faq",
       fallback: "FAQ",
-      description: tr(
-        "faq_description_v2",
-        undefined,
-        "How to set up, transfer, install and fix things. Search for a word or an error code, or pick a section.",
-      ),
     },
     { id: "about", icon: Info, key: "about", fallback: "About" },
     {
@@ -44,10 +40,11 @@ export default function HelpScreen() {
   return (
     <TabbedShell
       idPrefix="help"
-      titleIcon={HelpCircle}
       titleKey="help_title"
       titleFallback="Help"
       tabs={tabs}
+      compact
+      right={<RelatedScreens of="/faq" className="flex-nowrap! overflow-x-auto [&>li]:shrink-0" />}
       renderPanel={(id) =>
         id === "about" ? (
           <AboutScreen embedded />

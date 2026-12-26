@@ -1,4 +1,3 @@
-import type { LucideIcon } from "lucide-react";
 
 import { Spinner } from "./Spinner";
 
@@ -23,7 +22,6 @@ import { Spinner } from "./Spinner";
  *   the header without inventing a new layout each time.
  */
 export function PageHeader({
-  icon: Icon,
   title,
   count,
   loading,
@@ -32,9 +30,6 @@ export function PageHeader({
   compact = false,
   className = "",
 }: {
-  /** A small accent glyph beside the title. Optional: the big title alone
-   *  says where you are. */
-  icon?: LucideIcon;
   title: string;
   count?: number | string;
   loading?: boolean;
@@ -46,20 +41,14 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={`${compact ? "mb-1" : "mb-7"} ${className}`}>
-      {/* From `sm` the row wraps: the title and the actions share a line when
-          both fit, and otherwise the actions drop under the title. The actions
-          never shrink, so without the wrap a screen with several of them (the
-          Collection) squeezed its own title down to "C…". */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+    <header className={`${compact ? "mb-1" : "mb-6"} ${className}`}>
+      {/* The row wraps: the title and the actions share a line when both fit, and otherwise the
+          actions drop under the title. The actions never shrink, so without the wrap a screen
+          with several of them squeezed its own title down to "C…". */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 max-w-full items-center gap-3">
-          {Icon && (
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[var(--glass-edge)] bg-[var(--color-surface-raised)] text-[var(--color-accent-bright)] shadow-[var(--edge-highlight),var(--shadow-1)]">
-              <Icon size={18} />
-            </span>
-          )}
           {/* A phone has room for a two-line title, not for "Firmware Spoof Detecti…". */}
-          <h1 className="min-w-0 font-display text-[1.4rem] leading-[1.2] font-semibold tracking-[-0.02em] [overflow-wrap:anywhere] sm:truncate sm:text-[1.8rem]">
+          <h1 className="min-w-0 text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.1] font-bold tracking-[-0.035em] [overflow-wrap:anywhere] sm:truncate sm:pb-[0.08em]">
             {title}
           </h1>
           {count !== undefined && (
@@ -69,14 +58,14 @@ export function PageHeader({
           )}
           {loading && <Spinner size={14} tone="accent" />}
         </div>
-        {/* On a phone the actions sit under the title: let their row wrap, so a
+        {/* Under the title on a phone, the actions may be many: let their row wrap, so a
             button keeps its label instead of shrinking to "Ref…". */}
         {right && (
           <div className="max-w-full shrink-0 [&>div]:flex-wrap max-sm:[&>div]:justify-start">{right}</div>
         )}
       </div>
       {description && (
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--color-muted)]">
+        <p className="mt-1.5 max-w-[72ch] text-[0.8125rem] leading-relaxed text-pretty text-[var(--color-muted)]">
           {description}
         </p>
       )}

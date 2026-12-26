@@ -177,7 +177,6 @@ export default function PlayScreen() {
   return (
     <div className="app-page space-y-4">
       <PageHeader
-        icon={MonitorPlay}
         title={tr("play_title", undefined, "Play")}
         description={
           // (It is about the stream here: the other tabs say what they are themselves.)

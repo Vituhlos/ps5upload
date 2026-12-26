@@ -68,7 +68,6 @@ export default function ActivityLogsScreen() {
   return (
     <TabbedShell
       idPrefix="activity-logs"
-      titleIcon={ActivityIcon}
       titleKey="activity_logs_title"
       titleFallback="Activity & logs"
       tabs={tabs}

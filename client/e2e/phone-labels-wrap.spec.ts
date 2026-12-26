@@ -49,14 +49,6 @@ async function noSidewaysScroll(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-test("Home: the Network shares hint is not squeezed beside its button", async ({ page }) => {
-  await setUp(page);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  const hint = main(page).getByText(/^Pick games straight from your NAS/);
-  expect(await width(hint)).toBeGreaterThan(200);
-  await noSidewaysScroll(page);
-});
-
 test("Shared Folders: the Servers description and the PS5 servers title are not squeezed", async ({ page }) => {
   await setUp(page);
   await page.goto("/shared-folders", { waitUntil: "domcontentloaded" });

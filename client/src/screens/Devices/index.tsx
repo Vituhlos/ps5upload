@@ -10,7 +10,6 @@ import {
   Container,
   HelpCircle,
   Monitor,
-  MonitorSmartphone,
   Pencil,
   RefreshCw,
   Smartphone,
@@ -310,7 +309,6 @@ export default function DevicesScreen() {
 
   const header = (
     <PageHeader
-      icon={MonitorSmartphone}
       title={tr("mesh_devices", undefined, "Devices")}
       count={state ? state.devices.filter((d) => d.online).length : undefined}
       description={tr(

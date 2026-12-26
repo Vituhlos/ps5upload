@@ -18,7 +18,7 @@ import { useTr } from "../../state/lang";
  * already reads (KrakenMountCard and Upload fill it through useSmpState). Whether kstuff runs is
  * not read here: nothing on this screen asks the console for its process list.
  */
-export function FpkgNote({ className = "mb-4" }: { className?: string }) {
+export function FpkgNote({ className = "mb-2" }: { className?: string }) {
   const tr = useTr();
   const host = useConnectionStore((s) => s.host);
   const kraken = krakenRuns(useMounterFor(host));
@@ -28,20 +28,20 @@ export function FpkgNote({ className = "mb-4" }: { className?: string }) {
   const send = tr("payloads_tab_send", "Send payload");
   const copy = tr("upload_pkg_choice_copy", "Copy as a file");
   const column =
-    "flex min-w-0 flex-col gap-1.5 rounded-[var(--radius-field)] border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5";
+    "flex min-w-0 flex-col gap-1.5 py-2";
   const heading = "font-medium text-[var(--color-text)]";
   return (
     <details
       data-testid="fpkg-note"
-      className={`group ${className} rounded-[var(--radius-field)] border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[12px] text-[var(--color-muted)]`}
+      className={`group ${className} text-xs text-[var(--color-muted)]`}
     >
-      <summary className="flex cursor-pointer list-none items-start gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none min-h-11 items-start gap-2 py-3 [&::-webkit-details-marker]:hidden">
         <Info size={13} className="mt-0.5 shrink-0 text-[var(--color-muted)]" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="font-medium text-[var(--color-text)]">
             {tr("pkglib.fpkgsupport.title_v2", "Two ways to play a fake PS5 package")}
           </span>
-          <span>
+          <span className="sr-only group-open:not-sr-only">
             {tr(
               "pkglib.fpkgsupport.summary",
               "Install it with kstuff loaded, or mount it with Kraken Mount. PS4 fake packages are installed, and play on any firmware.",
@@ -62,8 +62,8 @@ export function FpkgNote({ className = "mb-4" }: { className?: string }) {
           className="mt-0.5 shrink-0 text-[var(--color-muted)] transition-transform group-open:rotate-180"
         />
       </summary>
-      <div className="flex flex-col gap-2 px-3 pb-3">
-        <div className="grid gap-2 sm:grid-cols-2">
+      <div className="flex flex-col gap-2 pb-3">
+        <div className="grid gap-5 sm:grid-cols-2">
           <section data-testid="fpkg-way-install" className={column}>
             <div className={heading}>{tr("pkglib.fpkgsupport.install_title", "Install")}</div>
             <div>

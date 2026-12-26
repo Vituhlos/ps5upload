@@ -165,9 +165,12 @@ export function HealthCard({ host }: { host: string }) {
   useEffect(() => {
     void scanHealthIfStale(host, FRESH_MS);
   }, [host]);
+  const problems = healthProblems(health?.report ?? null);
+  // Home only speaks up when something is wrong; the whole check is in Connection.
+  if (problems.length === 0) return null;
   return (
     <HealthCardView
-      problems={healthProblems(health?.report ?? null)}
+      problems={problems}
       scanned={!!health?.report}
       scanning={health?.scanning ?? false}
       onScan={() => void scanHealth(host)}

@@ -19,7 +19,8 @@ export const usePackageViewer = create<ViewerState>((set) => ({
 
 /** Screens with their own drop zone keep their drops. */
 // Files copies whatever is dropped into the open folder, a .pkg included (no install offer).
-const OWN_DROPS = ["/send", "/payloads", "/workshop", "/files"];
+// Home hands them to Upload & Install, which works out what each is.
+const OWN_DROPS = ["/home", "/send", "/payloads", "/workshop", "/files"];
 
 /** The first dropped thing the viewer can show — a package, a game image, or a folder (a path
  *  with no extension) — unless this screen takes drops itself. */

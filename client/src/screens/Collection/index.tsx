@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { RestoreAllBanner } from "./RestoreAllBanner";
 import {
   CheckSquare,
@@ -27,7 +27,6 @@ import {
   ErrorCard,
   Input,
   OverflowMenu,
-  PageHeader,
   ProgressBar,
   SegmentedControl,
   Select,
@@ -94,7 +93,7 @@ import { profileNameForHost, useRosterStore } from "../../state/roster";
 import { useGameLaunch } from "../../lib/useGameLaunch";
 import { installedKindOf } from "../GameHub/installedKind";
 import { useSmpState } from "../GameHub/SmpNeeded";
-import type { CollectionGame } from "../../api/collection";
+import type { CollectionGame, CollectionLibrary } from "../../api/collection";
 import { useInstalledTitles } from "../../state/installedTitles";
 import {
   driveTitleIds,
@@ -109,10 +108,13 @@ import { useHiddenGamesStore } from "../../state/hiddenGames";
 /** How often an open grid looks whether the engine finished a scan of its own. */
 const COLLECTION_FOLLOW_MS = 30_000;
 
-/** The games kept on this computer's drives: PS Game Library, inside ps5upload.
- *  `embedded`: shown as the Games screen's grid, under that screen's own
- *  header, so only the actions are drawn here (no page title or page padding). */
-export default function CollectionScreen({ embedded = false }: { embedded?: boolean } = {}) {
+/** A row of controls: on a phone it swipes sideways, out to the screen's edges. */
+const SWIPE =
+  "flex items-center max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:py-0.5 max-md:[scrollbar-width:none] max-md:[&>*]:shrink-0";
+
+/** The Games screen's heading and grid: the games kept on this computer's drives (PS Game Library,
+ *  inside ps5upload) and on the PS5. `notes`: what the screen says between the two. */
+export default function CollectionScreen({ notes }: { notes?: ReactNode } = {}) {
   const tr = useTr();
   // Everything but the scan's progress counters: those change every second
   // while a scan runs, and only the progress line (ScanProgress) needs them.
@@ -576,8 +578,11 @@ export default function CollectionScreen({ embedded = false }: { embedded?: bool
     "7z": "7z",
     zip: "ZIP",
   };
-  const consoleFilterLabel: Record<ConsoleFilter, string> = {
-    any: tr("collection.console_any", undefined, "Everything"),
+  /** The kinds of copy there are, to narrow the grid to. */
+  const kinds = COLLECTION_FILTERS.filter((f) => f !== "all" && counts[f] > 0);
+  /** Something to narrow by: a lone "All" is a row that does nothing. */
+  const canFilter = kinds.length > 0 || hiddenCount > 0 || !!consoleStates || !!consoleEntry?.loading;
+  const consoleFilterLabel: Record<Exclude<ConsoleFilter, "any">, string> = {
     installed: tr("collection.console_installed", undefined, "Installed"),
     missing: tr("collection.console_missing", undefined, "Not installed"),
     // One chip for both kinds of add-on: "Update available" and "DLC missing" read as the
@@ -759,26 +764,24 @@ export default function CollectionScreen({ embedded = false }: { embedded?: bool
       // "Add a folder" empty state does not show: offer it here instead.
       addFolderButton(false)
     ) : undefined;
-  const header = embedded ? (
-    actions && <div className="mb-5 flex justify-end">{actions}</div>
-  ) : (
-    <PageHeader
-      icon={Library}
-      title={tr("collection.title", undefined, "Collection")}
-      count={summary?.total_games}
-      description={tr(
-        "collection.description",
-        undefined,
-        "Every game you keep on this computer's drives, grouped by game: its copies, updates and DLC, duplicates and the space they take. Each item is read from the file itself, wherever it sits.",
-      )}
-      right={actions}
-    />
+  const header = (
+    <>
+      <header className="mb-6 max-md:mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <h1 className="text-[clamp(2rem,3.4vw,2.75rem)] leading-[1.05] font-bold tracking-[-0.035em]">
+            {tr("games_title", undefined, "Games")}
+          </h1>
+          {actions}
+        </div>
+        {summary && summary.total_games > 0 && <Totals summary={summary} />}
+      </header>
+      {notes}
+    </>
   );
-  const pageClass = embedded ? "" : "app-page";
 
   if (!s.settings && s.loading) {
     return (
-      <div className={pageClass}>
+      <div>
         {header}
         <div className="flex items-center gap-2 text-sm text-[var(--color-muted)]">
           <Spinner size={14} />{" "}
@@ -789,7 +792,7 @@ export default function CollectionScreen({ embedded = false }: { embedded?: bool
   }
 
   return (
-    <div className={pageClass}>
+    <div>
       {header}
       {/* #961: games on the PS5's drives that its home screen lost (Rebuild Database). */}
       <SectionErrorBoundary logName="restore all banner" resetKey={host}>
@@ -899,7 +902,7 @@ export default function CollectionScreen({ embedded = false }: { embedded?: bool
         />
       ) : (
         <>
-          {scanning ? <ScanProgress /> : <LastScan />}
+          {scanning && <ScanProgress />}
           {!scanning && s.scanError && (
             <div className="mb-3">
               <ErrorCard
@@ -913,55 +916,10 @@ export default function CollectionScreen({ embedded = false }: { embedded?: bool
             </div>
           )}
 
-          {summary && (
-            <div
-              // Five tiles: two a row on a phone, 3 + 2 (as sixths) up to `xl`,
-              // one row only where each tile is wide enough for its number.
-              // Five across from `sm` broke "DUPLICAT/ES" and "195.58/GB".
-              className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-6 xl:grid-cols-5"
-              data-testid="collection-summary"
-            >
-              <Stat
-                label={tr("collection.stat.games", undefined, "Games")}
-                value={String(summary.total_games)}
-              />
-              <Stat
-                label={tr("collection.stat.copies", undefined, "Items")}
-                value={String(summary.total_locations)}
-              />
-              <Stat
-                label={tr("collection.stat.size", undefined, "Size")}
-                value={formatCollectionBytes(summary.total_size_bytes)}
-              />
-              <Stat
-                row="two"
-                label={tr(
-                  "collection.stat.duplicates",
-                  undefined,
-                  "Duplicates",
-                )}
-                value={String(summary.duplicates_count)}
-              />
-              <Stat
-                wide
-                row="two"
-                label={tr(
-                  "collection.stat.reclaimable",
-                  undefined,
-                  "Reclaimable",
-                )}
-                value={formatCollectionBytes(summary.reclaimable_bytes)}
-                hint={tr(
-                  "collection.stat.reclaimable_hint",
-                  undefined,
-                  "Space held by every full copy of a game but its largest. Updates and DLC never count.",
-                )}
-              />
-            </div>
-          )}
-
-          <div className="mb-3 flex flex-wrap items-end gap-2">
-            <div className="min-w-[12rem] flex-1">
+          {/* Finding a game: the search, then how the grid is narrowed and shown. On a phone the
+              second part is one row that swipes sideways, so the games start on the first screen. */}
+          <div className={`flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center ${canFilter ? "mb-3" : "mb-6"}`}>
+            <div className="min-w-[14rem] md:flex-1">
               <Input
                 block
                 leftIcon={<Search size={14} />}
@@ -979,247 +937,222 @@ export default function CollectionScreen({ embedded = false }: { embedded?: bool
                 )}
               />
             </div>
-            <SegmentedControl
-              ariaLabel={tr("collection.platform", undefined, "Platform")}
-              value={s.platform}
-              onChange={(v) => s.set({ platform: v as CollectionPlatform })}
-              segments={[
-                {
-                  value: "all",
-                  label: tr("collection.platform_all", undefined, "All"),
-                },
-                { value: "PS5", label: "PS5" },
-                { value: "PS4", label: "PS4" },
-                { value: "PS3", label: "PS3" },
-                {
-                  value: "other",
-                  label: tr("collection.platform_other", undefined, "Other"),
-                },
-              ]}
-            />
-            {hasApps && (
+            <div className={`${SWIPE} gap-2 md:[&_button]:min-h-10`}>
               <Select
                 block={false}
-                aria-label={tr("collection.kind", undefined, "Games and apps")}
-                value={s.kind}
-                onChange={(e) => s.set({ kind: e.target.value as CollectionKind })}
+                aria-label={tr("collection.platform", undefined, "Platform")}
+                value={s.platform}
+                onChange={(e) => s.set({ platform: e.target.value as CollectionPlatform })}
                 options={[
-                  { value: "all", label: tr("collection.kind", undefined, "Games and apps") },
-                  { value: "games", label: tr("collection.kind_games", undefined, "Games") },
-                  { value: "apps", label: tr("collection.kind_apps", undefined, "Apps & homebrew") },
+                  { value: "all", label: tr("collection.platform", undefined, "Platform") },
+                  { value: "PS5", label: "PS5" },
+                  { value: "PS4", label: "PS4" },
+                  { value: "PS3", label: "PS3" },
+                  { value: "other", label: tr("collection.platform_other", undefined, "Other") },
                 ]}
               />
-            )}
-            <Select
-              block={false}
-              aria-label={tr("collection.sort", undefined, "Sort")}
-              value={s.sort}
-              onChange={(e) =>
-                s.set({ sort: e.target.value as CollectionSort })
-              }
-              options={COLLECTION_SORTS.map((v) => ({
-                value: v,
-                label: sortLabel[v],
-              }))}
-            />
-            <SegmentedControl
-              ariaLabel={tr("collection.view", undefined, "View")}
-              value={s.view}
-              onChange={(v) => s.set({ view: v as "grid" | "table" })}
-              segments={[
-                {
-                  value: "grid",
-                  label: tr("collection.view_grid", undefined, "Grid"),
-                  icon: LayoutGrid,
-                },
-                {
-                  value: "table",
-                  label: tr("collection.view_table", undefined, "Table"),
-                  icon: List,
-                },
-              ]}
-            />
-            <Button
-              size="sm"
-              variant={selecting ? "primary" : "secondary"}
-              leftIcon={<CheckSquare size={13} />}
-              aria-pressed={selecting}
-              onClick={() => (selecting ? endSelect() : setSelecting(true))}
-            >
-              {selecting
-                ? tr("collection.select_done", undefined, "Done")
-                : tr("collection.select", undefined, "Select")}
-            </Button>
-          </div>
-
-          <div
-            className="mb-4 flex flex-wrap gap-2"
-            role="group"
-            aria-label={tr("collection.filters", undefined, "Filters")}
-          >
-            {COLLECTION_FILTERS.filter((f) => f === "all" || counts[f] > 0).map(
-              (f) => (
-                <button
-                  key={f}
-                  type="button"
-                  aria-pressed={!s.showHidden && s.filter === f}
-                  onClick={() => s.set({ filter: f, showHidden: false })}
-                  className="chip min-h-9 gap-1.5 px-4 text-xs font-medium"
-                >
-                  {filterLabel[f]}
-                  <span className="tabular-nums text-[var(--color-muted)]">
-                    {counts[f]}
-                  </span>
-                </button>
-              ),
-            )}
-            {/* Only while something is hidden. */}
-            {hiddenCount > 0 && (
-              <button
-                type="button"
-                aria-pressed={s.showHidden}
-                onClick={() => s.set({ showHidden: !s.showHidden, filter: "all" })}
-                title={tr(
-                  "games.hidden_chip_hint",
-                  undefined,
-                  "Titles you hid from Games. Each one's ⋯ menu shows it in Games again.",
-                )}
-                className="chip min-h-9 gap-1.5 px-4 text-xs font-medium"
-                data-testid="collection-hidden-chip"
-              >
-                <EyeOff size={12} aria-hidden />
-                {tr("games.hidden_tag", undefined, "Hidden")}
-                <span className="tabular-nums text-[var(--color-muted)]">
-                  {hiddenCount}
-                </span>
-              </button>
-            )}
-          </div>
-
-          {consoleStates && (
-            <div
-              className="mb-5 flex flex-wrap items-center gap-2"
-              role="group"
-              aria-label={tr(
-                "collection.console_filters",
-                undefined,
-                "On this PS5",
+              {hasApps && (
+                <Select
+                  block={false}
+                  aria-label={tr("collection.kind", undefined, "Games and apps")}
+                  value={s.kind}
+                  onChange={(e) => s.set({ kind: e.target.value as CollectionKind })}
+                  options={[
+                    { value: "all", label: tr("collection.kind", undefined, "Games and apps") },
+                    { value: "games", label: tr("collection.kind_games", undefined, "Games") },
+                    { value: "apps", label: tr("collection.kind_apps", undefined, "Apps & homebrew") },
+                  ]}
+                />
               )}
+              <Select
+                block={false}
+                aria-label={tr("collection.sort", undefined, "Sort")}
+                value={s.sort}
+                onChange={(e) =>
+                  s.set({ sort: e.target.value as CollectionSort })
+                }
+                options={COLLECTION_SORTS.map((v) => ({
+                  value: v,
+                  label: sortLabel[v],
+                }))}
+              />
+              <SegmentedControl
+                className="!flex-nowrap"
+                ariaLabel={tr("collection.view", undefined, "View")}
+                value={s.view}
+                onChange={(v) => s.set({ view: v as "grid" | "table" })}
+                segments={[
+                  {
+                    value: "grid",
+                    label: tr("collection.view_grid", undefined, "Grid"),
+                    icon: LayoutGrid,
+                  },
+                  {
+                    value: "table",
+                    label: tr("collection.view_table", undefined, "Table"),
+                    icon: List,
+                  },
+                ]}
+              />
+              <Button
+                size="sm"
+                variant={selecting ? "primary" : "secondary"}
+                leftIcon={<CheckSquare size={13} />}
+                aria-pressed={selecting}
+                onClick={() => (selecting ? endSelect() : setSelecting(true))}
+              >
+                {selecting
+                  ? tr("collection.select_done", undefined, "Done")
+                  : tr("collection.select", undefined, "Select")}
+              </Button>
+            </div>
+          </div>
+
+          {/* One row: everything, what of it is on this PS5, and what kind of copy it is. Pressed
+              again, a chip lets go. */}
+          {canFilter && (
+            <div
+              className={`${SWIPE} mb-6 gap-2 [scrollbar-width:none] md:flex-wrap [@media(pointer:coarse)]:flex-nowrap [@media(pointer:coarse)]:overflow-x-auto`}
+              role="group"
+              aria-label={tr("collection.filters", undefined, "Filters")}
             >
-              <span className="me-1 text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-[var(--color-muted)]">
-                {consoleEntry?.loading
-                  ? tr(
-                      "collection.console_reading",
-                      undefined,
-                      "Reading this PS5…",
-                    )
-                  : tr("collection.console_on", undefined, "On this PS5:")}
-              </span>
-              {(
-                [
+              <FilterChip
+                on={!s.showHidden && s.filter === "all" && s.consoleFilter === "any"}
+                onClick={() => s.set({ filter: "all", consoleFilter: "any", showHidden: false })}
+                label={filterLabel.all}
+                n={games.length}
+              />
+              {consoleEntry?.loading && !consoleStates && (
+                <span className="shrink-0 text-xs text-[var(--color-muted)]">
+                  {tr("collection.console_reading", undefined, "Reading this PS5…")}
+                </span>
+              )}
+              {consoleStates &&
+                (
                   [
-                    "any",
-                    consoleFilterLabel.any,
-                    games.length,
-                  ],
-                  [
-                    "installed",
-                    consoleFilterLabel.installed,
-                    cCounts.installed,
-                    tr(
-                      "collection.console_installed_hint",
-                      undefined,
-                      "Games this PS5 has installed.",
-                    ),
-                  ],
-                  [
-                    "missing",
-                    consoleFilterLabel.missing,
-                    cCounts.missing,
-                    tr(
-                      "collection.console_missing_hint",
-                      undefined,
-                      "Games you have that this PS5 has not installed.",
-                    ),
-                  ],
-                  ...(cCounts.addons > 0 || s.consoleFilter === "addons"
-                    ? [
-                        [
-                          "addons",
-                          consoleFilterLabel.addons,
-                          cCounts.addons,
-                          tr(
-                            "collection.console_addons_hint",
-                            undefined,
-                            "Installed games for which this computer has a newer update, or DLC this PS5 does not have yet.",
-                          ),
-                        ],
-                      ]
-                    : []),
-                  ...(cCounts.unplayed > 0 || s.consoleFilter === "unplayed"
-                    ? [
-                        [
-                          "unplayed",
-                          consoleFilterLabel.unplayed,
-                          cCounts.unplayed,
-                          tr(
-                            "collection.console_unplayed_hint",
-                            undefined,
-                            "Installed games this app has never seen running on this PS5.",
-                          ),
-                        ],
-                      ]
-                    : []),
-                  ...(cCounts.drives > 0 || s.consoleFilter === "drives"
-                    ? [
-                        [
-                          "drives",
-                          consoleFilterLabel.drives,
-                          cCounts.drives,
-                          tr(
-                            "collection.console_drives_hint",
-                            undefined,
-                            "Games with a folder or disk image on this PS5's drives.",
-                          ),
-                        ],
-                      ]
-                    : []),
-                  ...(consoleFw &&
-                  (cCounts.firmware > 0 || s.consoleFilter === "firmware")
-                    ? [
-                        [
-                          "firmware",
-                          consoleFilterLabel.firmware,
-                          cCounts.firmware,
-                          tr(
-                            "collection.console_firmware_hint",
-                            { fw: consoleFw },
-                            "Games that ask for newer firmware than this PS5's {fw}: they may not start unless backported.",
-                          ),
-                        ],
-                      ]
-                    : []),
-                ] as [ConsoleFilter, string, number, string?][]
-              ).map(([f, label, n, hint]) => (
-                <button
+                    [
+                      "installed",
+                      consoleFilterLabel.installed,
+                      cCounts.installed,
+                      tr(
+                        "collection.console_installed_hint",
+                        undefined,
+                        "Games this PS5 has installed.",
+                      ),
+                    ],
+                    [
+                      "missing",
+                      consoleFilterLabel.missing,
+                      cCounts.missing,
+                      tr(
+                        "collection.console_missing_hint",
+                        undefined,
+                        "Games you have that this PS5 has not installed.",
+                      ),
+                    ],
+                    ...(cCounts.addons > 0 || s.consoleFilter === "addons"
+                      ? [
+                          [
+                            "addons",
+                            consoleFilterLabel.addons,
+                            cCounts.addons,
+                            tr(
+                              "collection.console_addons_hint",
+                              undefined,
+                              "Installed games for which this computer has a newer update, or DLC this PS5 does not have yet.",
+                            ),
+                          ],
+                        ]
+                      : []),
+                    ...(cCounts.unplayed > 0 || s.consoleFilter === "unplayed"
+                      ? [
+                          [
+                            "unplayed",
+                            consoleFilterLabel.unplayed,
+                            cCounts.unplayed,
+                            tr(
+                              "collection.console_unplayed_hint",
+                              undefined,
+                              "Installed games this app has never seen running on this PS5.",
+                            ),
+                          ],
+                        ]
+                      : []),
+                    ...(cCounts.drives > 0 || s.consoleFilter === "drives"
+                      ? [
+                          [
+                            "drives",
+                            consoleFilterLabel.drives,
+                            cCounts.drives,
+                            tr(
+                              "collection.console_drives_hint",
+                              undefined,
+                              "Games with a folder or disk image on this PS5's drives.",
+                            ),
+                          ],
+                        ]
+                      : []),
+                    ...(consoleFw &&
+                    (cCounts.firmware > 0 || s.consoleFilter === "firmware")
+                      ? [
+                          [
+                            "firmware",
+                            consoleFilterLabel.firmware,
+                            cCounts.firmware,
+                            tr(
+                              "collection.console_firmware_hint",
+                              { fw: consoleFw },
+                              "Games that ask for newer firmware than this PS5's {fw}: they may not start unless backported.",
+                            ),
+                          ],
+                        ]
+                      : []),
+                  ] as [ConsoleFilter, string, number, string?][]
+                ).map(([f, label, n, hint]) => (
+                  <FilterChip
+                    key={f}
+                    on={s.consoleFilter === f}
+                    onClick={() => s.set({ consoleFilter: s.consoleFilter === f ? "any" : f })}
+                    label={label}
+                    n={n}
+                    hint={hint}
+                  />
+                ))}
+              {kinds.map((f) => (
+                <FilterChip
                   key={f}
+                  on={!s.showHidden && s.filter === f}
+                  onClick={() => s.set({ filter: s.filter === f ? "all" : f, showHidden: false })}
+                  label={filterLabel[f]}
+                  n={counts[f]}
+                />
+              ))}
+              {/* Only while something is hidden. */}
+              {hiddenCount > 0 && (
+                <button
                   type="button"
-                  aria-pressed={s.consoleFilter === f}
-                  onClick={() => s.set({ consoleFilter: f })}
-                  title={hint}
-                  className="chip min-h-9 gap-1.5 px-4 text-xs font-medium"
+                  aria-pressed={s.showHidden}
+                  onClick={() => s.set({ showHidden: !s.showHidden, filter: "all" })}
+                  title={tr(
+                    "games.hidden_chip_hint",
+                    undefined,
+                    "Titles you hid from Games. Each one's ⋯ menu shows it in Games again.",
+                  )}
+                  className="chip min-h-9 shrink-0 gap-1.5 px-4 text-xs font-medium [@media(pointer:coarse)]:min-h-11"
+                  data-testid="collection-hidden-chip"
                 >
-                  {label}
+                  <EyeOff size={12} aria-hidden />
+                  {tr("games.hidden_tag", undefined, "Hidden")}
                   <span className="tabular-nums text-[var(--color-muted)]">
-                    {n}
+                    {hiddenCount}
                   </span>
                 </button>
-              ))}
+              )}
             </div>
           )}
           {consoleStates && cCounts.addons > 0 && (
             // The one-click catch-up, where it can be seen rather than in the ⋯ menu.
-            <div className="surface-panel mb-5 flex flex-wrap items-center gap-3 !rounded-[var(--radius-card)] px-5 py-3 text-sm">
+            <div className="surface-panel mb-5 flex flex-wrap items-center gap-3 !rounded-[var(--radius-card)] px-5 py-3 text-sm max-md:gap-2.5 max-md:px-4 max-md:text-[0.8125rem]">
               <span className="min-w-0 flex-1 basis-[12rem]">
                 {tr(
                   "collection.uptodate_banner_v2",
@@ -1241,7 +1174,7 @@ export default function CollectionScreen({ embedded = false }: { embedded?: bool
             </div>
           )}
           {s.filter === "smaller" && shrinkable.length > 0 && (
-            <div className="surface-panel mb-5 flex flex-wrap items-center gap-3 !rounded-[var(--radius-card)] px-5 py-3 text-sm">
+            <div className="surface-panel mb-5 flex flex-wrap items-center gap-3 !rounded-[var(--radius-card)] px-5 py-3 text-sm max-md:gap-2.5 max-md:px-4 max-md:text-[0.8125rem]">
               <span className="min-w-0 flex-1 basis-[12rem]">
                 {tr(
                   "collection.smaller_banner_v2",
@@ -1329,7 +1262,7 @@ export default function CollectionScreen({ embedded = false }: { embedded?: bool
               }
             />
           ) : s.view === "grid" ? (
-            <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] sm:gap-x-5 sm:gap-y-7">
+            <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] sm:gap-x-5 sm:gap-y-7">
               {shown.map((g) => (
                 <CollectionCard
                   key={g.game_id}
@@ -1568,7 +1501,68 @@ function ScanProgress() {
   );
 }
 
-/** When the last scan finished and how long it took, under the header while none runs. */
+/** Under the title: how much there is, and what of it is there twice. */
+function Totals({ summary }: { summary: CollectionLibrary["summary"] }) {
+  const tr = useTr();
+  const items: [string, string, string?][] = [
+    [tr("collection.stat.games", undefined, "Games"), String(summary.total_games)],
+    [tr("collection.stat.copies", undefined, "Items"), String(summary.total_locations)],
+    [tr("collection.stat.size", undefined, "Size"), formatCollectionBytes(summary.total_size_bytes)],
+  ];
+  if (summary.duplicates_count > 0)
+    items.push([tr("collection.stat.duplicates", undefined, "Duplicates"), String(summary.duplicates_count)]);
+  if (summary.reclaimable_bytes > 0)
+    items.push([
+      tr("collection.stat.reclaimable", undefined, "Reclaimable"),
+      formatCollectionBytes(summary.reclaimable_bytes),
+      tr(
+        "collection.stat.reclaimable_hint",
+        undefined,
+        "Space held by every full copy of a game but its largest. Updates and DLC never count.",
+      ),
+    ]);
+  return (
+    <div className="mt-2.5 flex flex-wrap items-baseline gap-x-5 gap-y-1" data-testid="collection-summary">
+      {items.map(([label, value, hint]) => (
+        <span key={label} className="whitespace-nowrap text-xs text-[var(--color-muted)]" title={hint}>
+          {label}{" "}
+          <span className="ms-0.5 text-[0.9375rem] font-semibold tabular-nums text-[var(--color-text)]">{value}</span>
+        </span>
+      ))}
+      <LastScan />
+    </div>
+  );
+}
+
+/** One way to narrow the grid, with how many games it leaves. */
+function FilterChip({
+  on,
+  onClick,
+  label,
+  n,
+  hint,
+}: {
+  on: boolean;
+  onClick: () => void;
+  label: string;
+  n: number;
+  hint?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      title={hint}
+      className="chip min-h-9 shrink-0 gap-1.5 px-4 text-xs font-medium [@media(pointer:coarse)]:min-h-11"
+    >
+      {label}
+      <span className="tabular-nums text-[var(--color-muted)]">{n}</span>
+    </button>
+  );
+}
+
+/** When the last scan finished and how long it took, while none runs. */
 function LastScan() {
   const tr = useTr();
   const fmt = useFormatDate();
@@ -1583,8 +1577,8 @@ function LastScan() {
     return null;
   const took = elapsedLabel(scan.started_ms, scan.finished_ms);
   return (
-    <p
-      className="mb-3 text-xs text-[var(--color-muted)]"
+    <span
+      className="text-xs text-[var(--color-muted)]"
       data-testid="collection-last-scan"
     >
       {tr(
@@ -1592,38 +1586,6 @@ function LastScan() {
         { when: fmt(scan.finished_ms), took },
         "Last scanned {when} · took {took}",
       )}
-    </p>
-  );
-}
-
-const SPAN = { three: "sm:col-span-2", two: "sm:col-span-3" } as const;
-
-function Stat({
-  label,
-  value,
-  hint,
-  wide,
-  row = "three",
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  /** Spans both columns on a phone (the odd fifth tile). */
-  wide?: boolean;
-  /** Which row the tile is on between `sm` and `xl`: three a row, then two. */
-  row?: "three" | "two";
-}) {
-  return (
-    <div
-      className={`surface-panel !rounded-[var(--radius-card)] min-w-0 px-4 py-3 xl:col-span-1 ${SPAN[row]} ${wide ? "col-span-2" : ""}`}
-      title={hint}
-    >
-      <div className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-[var(--color-muted)]">
-        {label}
-      </div>
-      <div className="mt-0.5 whitespace-nowrap text-lg font-semibold tracking-[-0.01em] tabular-nums">
-        {value}
-      </div>
-    </div>
+    </span>
   );
 }

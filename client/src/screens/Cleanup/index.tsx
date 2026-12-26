@@ -474,7 +474,6 @@ export default function CleanupScreen() {
   return (
     <div className="app-page">
       <PageHeader
-        icon={Eraser}
         title={tr("cw_cleanup_title", undefined, "Clean up")}
         description={tr(
           "cleanup_description",

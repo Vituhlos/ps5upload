@@ -24,6 +24,17 @@ for (const path of [...LONG, "/payloads", "/activity"]) {
         }
         return nav.top - bottom;
       }, LONG.includes(path));
+    if (path === "/faq") {
+      // The folded FAQ may fit without scrolling. Check the last question in that
+      // state too, then expand an answer to exercise the full scrolling case.
+      const questions = root.getByTestId("faq-item");
+      await expect(questions.last()).toBeVisible();
+      await questions.last().scrollIntoViewIfNeeded();
+      const last = await questions.last().boundingBox();
+      const nav = await page.locator("[data-bottom-nav]").boundingBox();
+      expect(last!.y + last!.height).toBeLessThanOrEqual(nav!.y);
+      await questions.first().getByRole("button").first().click();
+    }
     await expect.poll(gap, { timeout: 10_000 }).toBeGreaterThanOrEqual(0);
   });
 }

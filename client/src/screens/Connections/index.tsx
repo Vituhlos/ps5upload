@@ -234,7 +234,7 @@ export function ServersSection() {
               <RefreshCw size={16} />
               {tr("refresh", undefined, "Refresh")}
             </Button>
-            <Button variant="secondary" onClick={() => openForm(null)}>
+            <Button variant="primary" onClick={() => openForm(null)}>
               <Plus size={16} />
               {tr("conn_add", undefined, "Add a server")}
             </Button>
@@ -288,25 +288,16 @@ export function ServersSection() {
       )}
 
       {loaded && connections.length === 0 && editing === null ? (
-        <Card>
-          <div className="flex flex-col items-center gap-3 py-8 text-center">
-            <Network size={28} className="text-[var(--color-muted)]" />
-            <p className="text-sm font-medium">
-              {tr("conn_empty_title", undefined, "No servers yet")}
-            </p>
-            <p className="max-w-md text-xs text-[var(--color-muted)]">
-              {tr(
-                "conn_empty_body",
-                undefined,
-                "Add your NAS, a shared folder on a PC, or an FTP/SFTP server, and pick games straight from it.",
-              )}
-            </p>
-            <Button variant="primary" onClick={() => openForm(null)}>
-              <Plus size={16} />
-              {tr("conn_add", undefined, "Add a server")}
-            </Button>
-          </div>
-        </Card>
+        <div className="text-xs text-[var(--color-muted)]">
+          <p>{tr("conn_empty_title", undefined, "No servers yet")}</p>
+          <p className="sr-only">
+            {tr(
+              "conn_empty_body",
+              undefined,
+              "Add your NAS, a shared folder on a PC, or an FTP/SFTP server, and pick games straight from it.",
+            )}
+          </p>
+        </div>
       ) : (
         <ul className="space-y-2">
           {connections.map((c) => (

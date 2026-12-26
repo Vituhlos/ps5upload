@@ -38,6 +38,7 @@ export interface AddSourcesProps {
   purpose?: PickPathOptions["purpose"];
   /** The file dialog's types; all files when absent. */
   fileFilters?: PickPathOptions["filters"];
+  primary?: boolean;
   disabled?: boolean;
   /** A pick that failed (not cancelled: the dialog or the in-app browser could not open).
    *  When absent the message shows under the buttons. */
@@ -60,6 +61,12 @@ export async function pickOrReport<R>(
     return empty;
   }
 }
+
+// Keep the two split pickers together on phones. Each arrow is its own tap target.
+const sourceButton =
+  "max-w-full max-sm:flex-1 max-sm:min-w-[7rem] max-sm:[&>button:first-child]:flex-1 " +
+  "max-sm:[&>button:first-child]:justify-center max-sm:[&>button]:px-1! max-sm:[&>button]:text-xs " +
+  "max-sm:[&>button:first-child>svg]:hidden max-sm:[&>button:last-of-type]:min-w-11 max-sm:[&>button:last-of-type]:justify-center";
 
 export function AddSources(p: AddSourcesProps) {
   const tr = useTr();
@@ -103,10 +110,12 @@ export function AddSources(p: AddSourcesProps) {
     if (folder) p.onScanFolder(folder);
   };
   return (
-    <div className={`flex flex-wrap items-center justify-center gap-2 ${p.className ?? ""}`}>
+    <div className={`flex max-w-full flex-wrap items-center justify-center gap-2 max-sm:w-full max-sm:[&>button]:basis-full max-sm:[&>button]:max-w-full max-sm:[&>button>span]:whitespace-normal! ${p.className ?? ""}`}>
       <BrowseButton
         mode="file"
+        primary={p.primary}
         remote
+        className={sourceButton}
         icon={<FileIcon size={14} />}
         label={tr("upload_choose_file", undefined, "Choose file")}
         filters={p.fileFilters}
@@ -117,6 +126,7 @@ export function AddSources(p: AddSourcesProps) {
       <BrowseButton
         mode="folder"
         remote
+        className={sourceButton}
         label={tr("upload_choose_folder", undefined, "Choose folder")}
         disabled={p.disabled}
         onMainClick={() => void pickMany("folder")}

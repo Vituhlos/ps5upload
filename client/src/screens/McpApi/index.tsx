@@ -1,4 +1,4 @@
-import { Bot, Plug, Webhook, Wrench } from "lucide-react";
+import { Bot, Webhook, Wrench } from "lucide-react";
 
 import TabbedShell, { type TabbedShellTab } from "../../layout/TabbedShell";
 import ApiTab from "./ApiTab";
@@ -23,7 +23,6 @@ export default function McpApiScreen() {
   return (
     <TabbedShell
       idPrefix="mcp-api"
-      titleIcon={Plug}
       titleKey="mcp_api_nav"
       titleFallback="MCP & API"
       tabs={TABS}

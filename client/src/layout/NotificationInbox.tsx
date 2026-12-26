@@ -134,7 +134,7 @@ export default function NotificationInbox({
             ? "icon-orb-button relative"
             : variant === "row"
               ? "relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-[var(--color-text)] hover:bg-[var(--color-surface-3)] aria-expanded:bg-[var(--color-surface-3)]"
-              : "relative flex items-center justify-center rounded-full p-1.5 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface-3)] hover:text-[var(--color-text)] max-md:h-11 max-md:w-11"
+              : "relative flex items-center justify-center rounded-full p-1.5 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface-3)] hover:text-[var(--color-text)] max-md:h-11 max-md:w-11 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
         }
       >
         <Bell size={18} />

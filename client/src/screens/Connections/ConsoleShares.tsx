@@ -575,8 +575,14 @@ export function ConsoleShares({ pcServers }: { pcServers: Connection[] }) {
       right={
         host && up && shares !== "unsupported" ? (
           <div className="flex flex-wrap justify-end gap-1">
-            <Button variant="ghost" size="sm" onClick={() => void load()}>
-              <RefreshCw size={14} />
+            <Button
+              variant="ghost"
+              size="sm"
+              leftIcon={<RefreshCw size={16} />}
+              title={tr("refresh", undefined, "Refresh")}
+              className="max-sm:size-11 max-sm:px-0! max-sm:[&>span]:sr-only"
+              onClick={() => void load()}
+            >
               {tr("refresh", undefined, "Refresh")}
             </Button>
             <Button variant="secondary" size="sm" disabled={!!form} onClick={() => open(emptyShareForm())}>

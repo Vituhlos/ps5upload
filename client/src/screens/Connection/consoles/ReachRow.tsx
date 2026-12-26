@@ -21,18 +21,18 @@ export function ReachRow({
   testId: string;
 }) {
   return (
-    <li className={`py-2.5 ${muted ? "opacity-70" : ""}`} data-testid={testId}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+    <li className={`py-2 ${muted ? "opacity-70" : ""}`} data-testid={testId}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--color-surface-3)] text-[var(--color-muted)]" aria-hidden>
           {icon}
         </span>
-        <div className="min-w-0 flex-1 basis-40">
+        <div className="min-w-0 flex-1 basis-28">
           <div className="text-xs font-medium text-[var(--color-muted)]">{label}</div>
           {value ? <div className="min-w-0 break-words text-sm">{value}</div> : null}
         </div>
-        {control ? <div className="flex shrink-0 flex-wrap items-center gap-2">{control}</div> : null}
+        {control ? <div className="flex max-w-full flex-wrap items-center gap-2">{control}</div> : null}
       </div>
-      {note ? <div className="mt-1 ps-11 text-xs text-[var(--color-muted)]">{note}</div> : null}
+      {note ? <div className="mt-1 ps-10 text-xs text-[var(--color-muted)]">{note}</div> : null}
       {children ? <div className="mt-2 ps-0 sm:ps-11">{children}</div> : null}
     </li>
   );

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RateFigures } from "../../components/RateFigures";
-import { ArchiveRestore, FolderOpen, RefreshCw } from "lucide-react";
+import { FolderOpen, RefreshCw } from "lucide-react";
 import {
   Button,
   Card,
@@ -228,10 +228,41 @@ function BackupPane({
 
   return (
     <div className="space-y-4">
-      <Card>
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant={dir ? "secondary" : "primary"}
+            leftIcon={<FolderOpen size={16} />}
+            disabled={busy}
+            onClick={async () => {
+              const p = await pickPath({
+                purpose: "console-backup",
+                mode: "folder",
+                title: tr("cb_pick_dest", undefined, "Folder to keep the backup in"),
+              });
+              if (p) setDir(p);
+            }}
+            data-testid="cb-pick-dest"
+          >
+            {tr("cb_pick_dest_button", undefined, "Choose folder")}
+          </Button>
+          <Button
+            disabled={busy || !dir || picked.size === 0}
+            onClick={() => void run(() => consoleBackupApi.backup(addr, dir, [...picked]))}
+            data-testid="cb-start-backup"
+          >
+            {total > 0
+              ? tr("cb_start_size", { size: formatBytes(total) }, `Back up ${formatBytes(total)}`)
+              : tr("cb_start", undefined, "Back up")}
+          </Button>
+          {dir && <span className="min-w-0 basis-full break-all text-xs text-[var(--color-muted)] sm:flex-1">{dir}</span>}
+        </div>
+        {error && <p className="mt-2 text-xs text-[var(--color-bad)]">{error}</p>}
+      </div>
+      <section>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold">{tr("cb_choose_title", undefined, "What to back up")}</h2>
+          <div className="min-w-0 flex-1 basis-36">
+            <h2 className="text-lg font-semibold tracking-tight">{tr("cb_choose_title", undefined, "What to back up")}</h2>
             <p className="text-xs text-[var(--color-muted)]">
               {tr("cb_choose_hint", undefined, "Measure first to see how much room each takes.")}
             </p>
@@ -247,12 +278,13 @@ function BackupPane({
             {tr("cb_scan", undefined, "Measure")}
           </Button>
         </div>
-        <ul className="mt-3 space-y-3">
+        <ul className="mt-3 space-y-2 sm:space-y-4">
           {(["saves", "settings", "captures", "homebrew", "other"] as BackupGroupId[]).map((id) => {
             const g = groups.find((x) => x.id === id);
             return (
               <li key={id}>
                 <Checkbox
+                  className="[&>div]:items-start max-md:[&_input]:mt-3! [&_label]:w-full [&_label]:font-medium [&>div>div]:flex-1"
                   checked={picked.has(id)}
                   disabled={busy}
                   onChange={(on) => {
@@ -278,9 +310,9 @@ function BackupPane({
             );
           })}
         </ul>
-      </Card>
-      <Card>
-        <h2 className="text-sm font-semibold">{tr("cb_left_out_title", undefined, "What stays out, and why")}</h2>
+      </section>
+      <details>
+        <summary className="cursor-pointer py-2 text-sm font-medium">{tr("cb_left_out_title", undefined, "What stays out, and why")}</summary>
         <ul className="mt-2 list-disc space-y-1 ps-5 text-xs text-[var(--color-muted)]">
           <li>
             {tr(
@@ -304,38 +336,7 @@ function BackupPane({
             )}
           </li>
         </ul>
-      </Card>
-      <Card>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            leftIcon={<FolderOpen size={16} />}
-            disabled={busy}
-            onClick={async () => {
-              const p = await pickPath({
-                purpose: "console-backup",
-                mode: "folder",
-                title: tr("cb_pick_dest", undefined, "Folder to keep the backup in"),
-              });
-              if (p) setDir(p);
-            }}
-            data-testid="cb-pick-dest"
-          >
-            {tr("cb_pick_dest_button", undefined, "Choose folder")}
-          </Button>
-          <span className="min-w-0 flex-1 truncate text-xs text-[var(--color-muted)]">{dir}</span>
-          <Button
-            disabled={busy || !dir || picked.size === 0}
-            onClick={() => void run(() => consoleBackupApi.backup(addr, dir, [...picked]))}
-            data-testid="cb-start-backup"
-          >
-            {total > 0
-              ? tr("cb_start_size", { size: formatBytes(total) }, `Back up ${formatBytes(total)}`)
-              : tr("cb_start", undefined, "Back up")}
-          </Button>
-        </div>
-        {error && <p className="mt-2 text-xs text-[var(--color-bad)]">{error}</p>}
-      </Card>
+      </details>
     </div>
   );
 }
@@ -514,17 +515,17 @@ export default function ConsoleBackupScreen() {
   ];
   const needsConsole = view !== "guide" && !addr;
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 p-4 md:p-6" data-testid="console-backup">
+    <div className="app-page space-y-4 [&>*]:max-w-4xl" data-testid="console-backup">
       <PageHeader
-        icon={ArchiveRestore}
         title={tr("cb_title", undefined, "Backup & Restore")}
-        description={tr(
+        compact
+        description={<span className="sr-only">{tr(
           "cb_desc",
           undefined,
           "Keep what's worth keeping on this computer, and get it back after a reset.",
-        )}
+        )}</span>}
       />
-      <div className="flex flex-wrap gap-2" role="tablist">
+      <div className="flex gap-2 overflow-x-auto py-1 [&>button]:shrink-0" role="tablist">
         {tabs.map((t) => (
           <Button
             key={t.id}

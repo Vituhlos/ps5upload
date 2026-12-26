@@ -108,11 +108,11 @@ export function CoverTag({
   return (
     <span
       title={title}
-      className="inline-flex max-w-full shrink-0 items-center gap-1 truncate whitespace-nowrap rounded-full bg-[var(--color-float)] px-2 py-0.5 text-[0.6875rem] leading-4 font-semibold shadow-[var(--shadow-1)]"
+      className="inline-flex max-w-full shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--color-float)] px-2 py-0.5 text-[0.6875rem] leading-4 font-semibold shadow-[var(--shadow-1)]"
       style={{ color: TAG_COLOR[tone] }}
     >
       {icon}
-      {children}
+      <span className="min-w-0 truncate">{children}</span>
     </span>
   );
 }

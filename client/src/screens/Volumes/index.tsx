@@ -21,6 +21,7 @@ import {
   Input,
 } from "../../components";
 // Direct import to avoid the barrel's circular-dep warning at build.
+import { RelatedScreens } from "../../components/RelatedScreens";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { humanizePs5Error } from "../../lib/humanizeError";
 import { useTr } from "../../state/lang";
@@ -189,15 +190,12 @@ export default function VolumesScreen() {
       {confirmDialogNode}
       {ejectDialogNode}
       <PageHeader
-        icon={HardDrive}
-        title={tr("volumes", undefined, "Volumes")}
+        title={tr("storage", undefined, "Storage")}
+        description={<span className="sr-only">{tr("volumes_description", undefined, "Storage drives and any disk images currently mounted on your PS5.")}</span>}
         loading={loading}
-        description={tr(
-          "volumes_description",
-          undefined,
-          "Storage drives and any disk images currently mounted on your PS5.",
-        )}
         right={
+          <div className="flex items-center gap-2">
+          <RelatedScreens of="/volumes" />
           <Button
             variant="secondary"
             size="sm"
@@ -208,6 +206,7 @@ export default function VolumesScreen() {
           >
             {tr("refresh", undefined, "Refresh")}
           </Button>
+          </div>
         }
       />
 
@@ -289,7 +288,7 @@ export default function VolumesScreen() {
                 · {storageDrives.length}
               </span>
             </header>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))]">
               {storageDrives.map((v) => (
                 <StorageCard
                   key={`${v.path}\u0000${v.drive_id ?? ""}`}
@@ -317,13 +316,14 @@ export default function VolumesScreen() {
                 />
               ))}
             </div>
-            <p className="mt-3 text-xs text-[var(--color-muted)]">
+            <details className="mt-2 text-xs text-[var(--color-muted)]">
+              <summary className="cursor-pointer py-2">{tr("install.library.title", "Package copies on the PS5")}</summary>
               {tr(
                 "volumes_pkg_copies_hint",
                 undefined,
                 "What this choice does: “Upload & install” first copies the .pkg file onto the PS5, then installs from that copy. This only sets which drive holds those copies. It does not change where games are installed (the PS5 decides that in its own Storage settings), and “Stream & install” keeps no copy at all. If the chosen drive isn't connected, copies go to internal storage.",
               )}
-            </p>
+            </details>
           </section>
         )}
 
@@ -410,9 +410,9 @@ function MountedImageCard({
 
       {v.total_bytes > 0 && (
         <div>
-          <div className="mb-1 flex items-baseline justify-between text-xs text-[var(--color-muted)]">
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 text-xs text-[var(--color-muted)]">
             <span>
-              {formatBytes(v.free_bytes)}{" "}
+              <strong className="text-2xl tracking-tight text-[var(--color-text)] tabular-nums">{formatBytes(v.free_bytes)}</strong>{" "}
               {tr("volumes_free_of_mounted", undefined, "free of")}{" "}
               {formatBytes(v.total_bytes)}
             </span>
@@ -503,12 +503,12 @@ export function StorageCard({
       ? Math.max(0, Math.min(100, 100 - (v.free_bytes / v.total_bytes) * 100))
       : 0;
   return (
-    <article className="flex flex-col gap-3 rounded-[var(--radius-panel)] border border-[var(--glass-edge)] bg-[var(--color-surface-raised)] p-5 shadow-[var(--edge-highlight),var(--shadow-1)]">
+    <article className="flex min-w-0 flex-col gap-2 rounded-[var(--radius-panel)] border border-[var(--glass-edge)] bg-[var(--color-surface-raised)] p-4 shadow-[var(--edge-highlight),var(--shadow-1)]">
       {/* Wraps: "Package copies are stored here" is wider than what is left
           beside the path, and used to run out past the card's edge while
           squeezing the line under the path onto two rows. */}
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-        <div className="min-w-[9rem] flex-1">
+        <div className="min-w-0 flex-1">
           {/* The user's name for the drive (#1161), found by the drive's own id, with the path it
               is mounted at now. */}
           {v.drive_name && (
@@ -518,7 +518,7 @@ export function StorageCard({
           )}
           {/* Hovering the path shows how the helper identified the drive (or why it couldn't). */}
           <div
-            className={`truncate font-mono ${v.drive_name ? "text-xs" : "text-sm"}`}
+            className={`truncate font-semibold ${v.drive_name ? "text-xs" : "text-sm"}`}
             title={v.drive_id_why || undefined}
           >
             {v.path}
@@ -530,6 +530,68 @@ export function StorageCard({
             {v.writable ? "rw" : "ro"}
           </div>
         </div>
+      </div>
+
+      {v.total_bytes > 0 && (
+        <div>
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 text-xs text-[var(--color-muted)]">
+            <span>
+              <strong className="text-2xl tracking-tight text-[var(--color-text)] tabular-nums">{formatBytes(v.free_bytes)}</strong>{" "}
+              {tr("volumes_free_of_storage", undefined, "free of")}{" "}
+              {formatBytes(v.total_bytes)}
+            </span>
+            <span className="tabular-nums">
+              {pct.toFixed(0)}
+              {tr("volumes_pct_used_storage", undefined, "% used")}
+            </span>
+          </div>
+          <ProgressBar
+            size="md"
+            value={pct / 100}
+            tone={pct >= 95 ? "bad" : pct >= 80 ? "warn" : "accent"}
+            label={v.path}
+          />
+          {/* Three figures on internal storage, each said for what it is (#944): what the PS5
+              holds back now (already left out of "free": never taken off again), what is
+              likely to fit, and why the PS5's own screen shows other numbers (GB, and its
+              reserve counted as used: #1014). */}
+          {uploadSafeBytes !== undefined &&
+            uploadSafeBytes < v.free_bytes && (
+              <div className="mt-2 text-xs text-[var(--color-muted)]" data-testid="volumes-likely-fits">
+                {tr(
+                  "volumes_likely_fits",
+                  { safe: formatBytes(uploadSafeBytes) },
+                  "About {safe} of new data is likely to fit here.",
+                )}
+              </div>
+            )}
+          {(isInternalVolume(v.path) || (consoleKeptBytes ?? 0) > 0) && (
+            <details className="mt-2 text-xs text-[var(--color-muted)]">
+              <summary className="cursor-pointer py-1">{tr("library_details", "Details")}</summary>
+              {consoleKeptBytes !== null && consoleKeptBytes > 0 && (
+                <div className="mt-2 text-xs text-[var(--color-muted)]" data-testid="volumes-held-back">
+                  {tr(
+                    "volumes_held_back",
+                    { kept: formatBytes(consoleKeptBytes) },
+                    "{kept} is held back by the PS5 for itself. It is not free space, and it grows as data is written.",
+                  )}
+                </div>
+              )}
+              {isInternalVolume(v.path) && (
+                // #1014: why this never matches the PS5's Storage screen: the units, and its reserve.
+                <div className="mt-2 text-xs text-[var(--color-muted)]" data-testid="volumes-ps5-shows-less">
+                  {tr(
+                    "volumes_ps5_counts_gb",
+                    undefined,
+                    "The PS5's Storage screen counts in GB (1,000,000,000 bytes) and this app in GiB (1,073,741,824 bytes), so the same space reads about 7% bigger there. The PS5 also counts the space it keeps for itself as used, so its free space is usually smaller. When the two differ, go by the smaller one.",
+                  )}
+                </div>
+              )}
+            </details>
+          )}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
         {!v.writable && (
           <Badge tone="neutral" variant="soft" size="md">
             {tr("volumes_read_only", undefined, "read-only")}
@@ -542,61 +604,6 @@ export function StorageCard({
           </Badge>
         )}
       </div>
-
-      {v.total_bytes > 0 && (
-        <div>
-          <div className="mb-1 flex items-baseline justify-between text-xs text-[var(--color-muted)]">
-            <span>
-              {formatBytes(v.free_bytes)}{" "}
-              {tr("volumes_free_of_storage", undefined, "free of")}{" "}
-              {formatBytes(v.total_bytes)}
-            </span>
-            <span className="tabular-nums">
-              {pct.toFixed(0)}
-              {tr("volumes_pct_used_storage", undefined, "% used")}
-            </span>
-          </div>
-          {/* Three figures on internal storage, each said for what it is (#944): what the PS5
-              holds back now (already left out of "free": never taken off again), what is
-              likely to fit, and why the PS5's own screen shows other numbers (GB, and its
-              reserve counted as used: #1014). */}
-          {consoleKeptBytes !== null && consoleKeptBytes > 0 && (
-            <div className="mb-2 text-xs text-[var(--color-muted)]" data-testid="volumes-held-back">
-              {tr(
-                "volumes_held_back",
-                { kept: formatBytes(consoleKeptBytes) },
-                "{kept} is held back by the PS5 for itself. It is not free space, and it grows as data is written.",
-              )}
-            </div>
-          )}
-          {uploadSafeBytes !== undefined &&
-            uploadSafeBytes < v.free_bytes && (
-              <div className="mb-2 text-xs text-[var(--color-muted)]" data-testid="volumes-likely-fits">
-                {tr(
-                  "volumes_likely_fits",
-                  { safe: formatBytes(uploadSafeBytes) },
-                  "About {safe} of new data is likely to fit here.",
-                )}
-              </div>
-            )}
-          {isInternalVolume(v.path) && (
-            // #1014: why this never matches the PS5's Storage screen: the units, and its reserve.
-            <div className="mb-2 text-xs text-[var(--color-muted)]" data-testid="volumes-ps5-shows-less">
-              {tr(
-                "volumes_ps5_counts_gb",
-                undefined,
-                "The PS5's Storage screen counts in GB (1,000,000,000 bytes) and this app in GiB (1,073,741,824 bytes), so the same space reads about 7% bigger there. The PS5 also counts the space it keeps for itself as used, so its free space is usually smaller. When the two differ, go by the smaller one.",
-              )}
-            </div>
-          )}
-          <ProgressBar
-            size="sm"
-            value={pct / 100}
-            tone={pct >= 95 ? "bad" : pct >= 80 ? "warn" : "accent"}
-            label={v.path}
-          />
-        </div>
-      )}
       {naming !== null && (
         <form
           className="flex flex-wrap items-end gap-2"
@@ -639,7 +646,7 @@ export function StorageCard({
         </form>
       )}
       {((v.writable && !v.is_placeholder && !isPackageDrive) || onEject || onFreeUp || onRename || /^\/mnt\/ext\d+$/.test(v.path)) && (
-        <div className="flex flex-wrap gap-2">
+        <div className="mt-auto flex flex-wrap gap-2 pt-1">
           {onFreeUp && (
             <Button
               // A drive that is filling up gets the way to free it as its first action.

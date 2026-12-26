@@ -6,7 +6,7 @@ import { useTr } from "../../state/lang";
 import { isTarArchiveName } from "../../lib/tarNames";
 
 /** Browser files become engine paths before entering the existing review/queue. */
-export default function BrowserFilePicker({ onFiles }: { onFiles: (paths: string[]) => void }) {
+export function useBrowserFilePicker({ onFiles }: { onFiles: (paths: string[]) => void }) {
   const tr = useTr();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -41,16 +41,14 @@ export default function BrowserFilePicker({ onFiles }: { onFiles: (paths: string
       stop.current = null;
     }
   }
-  return <div className="rounded-xl border border-[var(--color-border)] p-4 space-y-2"
-    onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
-    onDrop={(e) => { e.preventDefault(); e.stopPropagation(); void stage(Array.from(e.dataTransfer.files)); }}>
+  const picker = <div className="flex max-w-full flex-wrap items-center justify-center gap-2">
     <input ref={input} type="file" multiple hidden onChange={(e) => {
       const files = Array.from(e.currentTarget.files ?? []);
       e.currentTarget.value = "";
       void stage(files);
     }} />
     <div className="flex items-center gap-2">
-      <Button variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
+      <Button variant="primary" size="md" disabled={busy} onClick={() => input.current?.click()}>
         {!busy
           ? tr("browserFile.choose", "From this device…")
           : percent === null
@@ -63,7 +61,13 @@ export default function BrowserFilePicker({ onFiles }: { onFiles: (paths: string
         </Button>
       )}
     </div>
-    <p className="text-xs text-[var(--color-muted)]">{tr("browserFile.hint_copy", "Choose or drop files from this device. They upload to the server first, then appear below for review before sending to the PS5. The server deletes its copy when the upload to the PS5 is done. Keep this tab open until the first upload finishes.")}</p>
+    {busy && <BrowserFileHint />}
     {error && <ErrorCard title={error} />}
   </div>;
+  return { picker, stage };
+}
+
+export function BrowserFileHint() {
+  const tr = useTr();
+  return <p className="text-xs text-[var(--color-muted)]">{tr("browserFile.hint_copy", "Choose or drop files from this device. They upload to the server first, then appear below for review before sending to the PS5. The server deletes its copy when the upload to the PS5 is done. Keep this tab open until the first upload finishes.")}</p>;
 }

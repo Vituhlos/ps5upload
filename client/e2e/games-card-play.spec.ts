@@ -119,7 +119,7 @@ for (const width of [1280, 390]) {
     await expect(cards.filter({ hasText: "YouTube" })).toBeVisible();
     await kind.selectOption("games");
     await expect(cards).toHaveCount(2);
-    await page.getByText("PS4", { exact: true }).first().click();
+    await page.getByRole("combobox", { name: "Platform" }).selectOption("PS4");
     await expect(cards).toHaveCount(1);
     await expect(cards).toContainText("Bloodborne");
     const el = page.locator("[data-scroll-root]:visible");

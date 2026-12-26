@@ -49,7 +49,7 @@ describe("the Console Storage card (#944)", () => {
     expect(out).toContain("As the drive&#x27;s filesystem counts it.");
     expect(out).toContain("can show less free space");
     // The note sits outside the list of figures.
-    expect(out).toMatch(/<\/dl><p[^>]*data-testid="hw-storage-note"/);
+    expect(out).toMatch(/<\/dl>.*role="progressbar".*<details[^>]*data-testid="hw-storage-note"/);
   });
 
   it("has no M.2 block without an M.2", () => {

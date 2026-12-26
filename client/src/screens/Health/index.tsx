@@ -1,7 +1,6 @@
 import { checkDetail, checkRemedy, checkTitle } from "./checkText";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Stethoscope,
   RefreshCw,
   CheckCircle2,
   AlertTriangle,
@@ -207,7 +206,6 @@ export default function HealthScreen() {
   return (
     <div className="app-page">
       <PageHeader
-        icon={Stethoscope}
         title={tr("health_title", undefined, "Health Check")}
         description={tr(
           "health_subtitle_v2",

@@ -2,7 +2,7 @@ import { LocalCheatImport } from "./LocalCheatImport";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { cachedCheatIndex, loadCheatIndex } from "../../lib/cheatIndex";
-import { Gamepad2, Globe, Power, RefreshCw, RotateCcw, WandSparkles, Zap } from "lucide-react";
+import { Gamepad2, Globe, Power, RefreshCw, RotateCcw,  Zap } from "lucide-react";
 import {
   PageHeader,
   Button,
@@ -232,18 +232,12 @@ export default function CheatsScreen() {
   return (
     <div className="app-page space-y-4">
       <PageHeader
-        icon={WandSparkles}
         title={tr("cheats_title", undefined, "Cheats")}
-        description={tr(
-          "cheats_description_v2",
-          undefined,
-          "Pick a game, download cheats made for its version, then switch them on while you play.",
-        )}
+        className="mb-3!"
         right={
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {up && <LocalCheatImport key={host} host={host} onImported={() => void refresh()} />}
+          <div className="flex flex-wrap items-center justify-end gap-2 max-sm:gap-1">
             <Button
-              variant="secondary"
+              variant="primary"
               size="sm"
               leftIcon={<Globe size={14} />}
               onClick={() => setShowBrowser(true)}
@@ -256,6 +250,7 @@ export default function CheatsScreen() {
             >
               {tr("cheats_browse_all", undefined, "Browse all cheats")}
             </Button>
+            {up && <LocalCheatImport key={host} host={host} onImported={() => void refresh()} />}
             <Button
               variant="ghost"
               size="sm"
@@ -285,6 +280,12 @@ export default function CheatsScreen() {
         )}
 
         {nothingDownloaded && (
+          <details className="text-xs text-[var(--color-muted)]">
+          <summary className="cursor-pointer py-2">{tr(
+          "cheats_description_v2",
+          undefined,
+          "Pick a game, download cheats made for its version, then switch them on while you play.",
+        )}</summary>
           <ol className="grid gap-2 text-xs sm:grid-cols-3">
             {[
               tr("cheats_step1", undefined, "Pick one of your games below."),
@@ -293,7 +294,7 @@ export default function CheatsScreen() {
             ].map((text, i) => (
               <li
                 key={i}
-                className="flex items-start gap-2 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2"
+                className="flex items-start gap-2 py-2"
               >
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-accent-solid)] text-[11px] font-semibold text-[var(--color-accent-contrast)]">
                   {i + 1}
@@ -302,6 +303,7 @@ export default function CheatsScreen() {
               </li>
             ))}
           </ol>
+          </details>
         )}
 
         {indexError && (
@@ -394,10 +396,10 @@ function EngineBar({
   const tr = useTr();
   return (
     <div
-      className={`flex flex-wrap items-center gap-3 rounded-[var(--radius-field)] border px-4 py-3 ${
+      className={`flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] px-3 py-2 ${
         status.enabled
-          ? "border-[var(--color-good)]/40 bg-[var(--color-good)]/5"
-          : "border-[var(--color-border)] bg-[var(--color-surface-2)]"
+          ? "bg-[var(--color-good)]/10"
+          : "bg-[var(--color-surface-raised)]"
       }`}
     >
       <Power
@@ -410,7 +412,7 @@ function EngineBar({
             ? tr("cheats_engine_on", undefined, "Cheat engine is on")
             : tr("cheats_engine_off", undefined, "Cheat engine is off")}
         </div>
-        <div className="text-xs text-[var(--color-muted)]">
+        <div className="text-xs text-[var(--color-muted)] max-sm:sr-only">
           {status.enabled
             ? tr(
                 "cheats_engine_on_hint_v2",

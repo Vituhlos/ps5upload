@@ -159,7 +159,7 @@ export function NextStep({
 
   return (
     <div
-      className="surface-panel flex flex-wrap items-center gap-3 !rounded-[var(--radius-card)] px-5 py-3 text-sm"
+      className={step ? "surface-panel flex flex-wrap items-center gap-3 px-4 py-3 text-sm" : "text-xs"}
       data-testid="game-next-step"
     >
       <span className="min-w-0 flex-1 basis-[12rem]">

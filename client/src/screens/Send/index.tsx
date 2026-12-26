@@ -1,4 +1,3 @@
-import { Send as SendIcon } from "lucide-react";
 
 import { ConsoleChip, PageHeader } from "../../components";
 import { useConnectionStore } from "../../state/connection";
@@ -33,13 +32,8 @@ export default function SendScreen() {
   return (
     <div className="app-page">
       <PageHeader
-        icon={SendIcon}
+        compact
         title={tr("send_title_v2", undefined, "Upload & Install")}
-        description={tr(
-          "send_description2",
-          undefined,
-          "Install packages on the PS5, and copy games and files to it.",
-        )}
         right={<ConsoleChip addr={host} />}
       />
       {host ? <PS5StartedTasks host={host} className="mb-4" /> : null}

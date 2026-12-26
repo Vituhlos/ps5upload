@@ -19,7 +19,7 @@ import { InstallHelpSettings } from "./InstallHelpSettings";
 import { MinionConsoleSettings } from "./MinionSettings";
 import { PlayAppInstall } from "../Play/PlayAppInstall";
 import { RemovePs5Upload } from "./RemovePs5Upload";
-import { GroupHeading, Section } from "./SettingsLayout";
+import { GroupHeading, Section, SettingsGrid } from "./SettingsLayout";
 import { settingsConsoleId } from "./settingsTabs";
 import { settingsVisibility } from "./visibility";
 import { UsbNetSettings } from "./UsbNetSettings";
@@ -77,7 +77,7 @@ export function Ps5SettingsTab({
   }
 
   return (
-    <div className="grid w-full gap-4 md:grid-cols-2" data-testid="settings-ps5">
+    <SettingsGrid testId="settings-ps5">
       <div className="md:col-span-2">
         <h2 className="break-words text-base font-semibold" data-testid="settings-ps5-name">
           {consoleLabel(profile)}
@@ -92,7 +92,7 @@ export function Ps5SettingsTab({
       </div>
       {/* Keyed by console: per-console panels reload their state for the one picked. */}
       <Ps5SettingsBody key={profile.id} profile={profile} />
-    </div>
+    </SettingsGrid>
   );
 }
 

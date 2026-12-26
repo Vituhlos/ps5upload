@@ -154,3 +154,27 @@ test("Play › Another device is for the console tab picked at the top, and stay
   await tabOf(A).click();
   await expect(forWhom).toHaveText(`For ${A.name}`);
 });
+
+test("filter settings in each tab and clear an empty search", async ({ page }) => {
+  await setUp(page);
+  await page.goto("/settings");
+  const area = main(page);
+  const search = area.getByRole("searchbox", { name: "Search", exact: true });
+  const group = area.getByRole("combobox", { name: "Category" });
+  await group.selectOption({ label: "Uploads" });
+  await expect(area.getByRole("heading", { name: "Speed", exact: true })).toBeVisible();
+  await expect(area.getByRole("heading", { name: "Appearance" })).toBeHidden();
+  await search.fill("no-such-setting");
+  await expect(area.getByText("No matches", { exact: true })).toBeVisible();
+  await search.press("Escape");
+  await group.selectOption("");
+  await search.fill("aPPEARance");
+  await expect(area.getByRole("heading", { name: "Appearance" })).toBeVisible();
+  await area.getByRole("tab", { name: "This PS5" }).click();
+  await expect(search).toHaveValue("");
+  await search.fill("rest mode");
+  await expect(restSwitch(page)).toBeVisible();
+  await expect(area.getByRole("heading", { name: "Installs", exact: true })).toBeHidden();
+  await area.getByRole("button", { name: "Clear search" }).click();
+  await expect(area.getByRole("heading", { name: "Installs", exact: true })).toBeVisible();
+});

@@ -286,7 +286,7 @@ export function RunCard(props: RunCardProps) {
               {runLabel}
             </Button>
             {props.onQueue && (
-              <Button leftIcon={<ListPlus size={14} />} onClick={props.onQueue} disabled={!props.canQueue}>
+              <Button className="max-w-full [&>span]:whitespace-normal" leftIcon={<ListPlus size={14} />} onClick={props.onQueue} disabled={!props.canQueue}>
                 {tr("cq_add_current", undefined, "Add this game to the queue")}
               </Button>
             )}

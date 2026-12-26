@@ -98,7 +98,6 @@ export default function LogsScreen({ embedded = false }: { embedded?: boolean } 
   return (
     <TabbedShell
       idPrefix="logs"
-      titleIcon={null}
       titleKey="logs"
       titleFallback="Logs"
       tabs={tabs}

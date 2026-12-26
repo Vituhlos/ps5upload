@@ -458,7 +458,7 @@ export function ConsoleCardView(p: ConsoleCardViewProps) {
   const sending = s.helper === "sending" && s.ready;
   return (
     <article
-      className="rounded-[var(--radius-panel)] border border-[var(--glass-edge)] bg-[var(--color-surface-raised)] p-4 shadow-[var(--edge-highlight),var(--shadow-1)] sm:p-5"
+      className="min-w-0 rounded-[var(--radius-panel)] bg-[var(--color-surface-raised)] p-4 sm:p-5"
       aria-labelledby={`console-${p.profile.id}-name`}
       data-testid="console-card"
       data-console={p.profile.id}
@@ -467,7 +467,7 @@ export function ConsoleCardView(p: ConsoleCardViewProps) {
       <header className="flex items-start gap-3">
         <ConsoleAvatar host={p.profile.host} name={p.profile.name} size={48} />
         <div className="min-w-0 flex-1">
-          <h2 id={`console-${p.profile.id}-name`} className="truncate font-display text-lg font-semibold tracking-[-0.02em]">
+          <h2 id={`console-${p.profile.id}-name`} className="truncate text-lg font-semibold tracking-[-0.02em]">
             {p.profile.name}
           </h2>
           <p className="mt-0.5 break-words text-sm text-[var(--color-muted)]" data-testid="console-card-status">
@@ -538,27 +538,7 @@ export function ConsoleCardView(p: ConsoleCardViewProps) {
 
       {showChecklist(s) ? <div className="mt-4">{p.checklist}</div> : null}
 
-      <section className="mt-4" aria-label={tr("cs_reach_title", undefined, "Ways to reach it")}>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted)]">
-          {tr("cs_reach_title", undefined, "Ways to reach it")}
-        </h3>
-        <ul className="mt-1 divide-y divide-[var(--color-border)]">
-          <HomeAddress host={p.profile.host} inUse={s.path.kind === "home"} onSave={p.onSaveHome} />
-          <TailscaleRow
-            tn={p.tn}
-            busy={p.tsBusy}
-            open={p.tsOpen}
-            onToggleOpen={p.onToggleTs}
-            onSwitch={p.onTsSwitch}
-            onTest={p.onTsTest}
-            panel={p.tailnetPanel}
-          />
-          {p.wakeRow}
-          {p.restartRow}
-        </ul>
-      </section>
-
-      <div className="mt-4 flex flex-wrap items-start gap-2 border-t border-[var(--color-border)] pt-4" data-testid="console-card-actions">
+      <div className="mt-3 flex flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:[&>button]:w-full max-sm:[&>button]:px-1! [&>button]:max-w-full [&>button>span]:whitespace-normal" data-testid="console-card-actions">
         {s.ready ? (
           <Button
             size="sm"
@@ -614,6 +594,26 @@ export function ConsoleCardView(p: ConsoleCardViewProps) {
           {p.error}
         </p>
       ) : null}
+
+      <section className="mt-4" aria-label={tr("cs_reach_title", undefined, "Ways to reach it")}>
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted)]">
+          {tr("cs_reach_title", undefined, "Ways to reach it")}
+        </h3>
+        <ul className="mt-1 divide-y divide-[var(--color-border)]">
+          <HomeAddress host={p.profile.host} inUse={s.path.kind === "home"} onSave={p.onSaveHome} />
+          <TailscaleRow
+            tn={p.tn}
+            busy={p.tsBusy}
+            open={p.tsOpen}
+            onToggleOpen={p.onToggleTs}
+            onSwitch={p.onTsSwitch}
+            onTest={p.onTsTest}
+            panel={p.tailnetPanel}
+          />
+          {p.wakeRow}
+          {p.restartRow}
+        </ul>
+      </section>
 
       <div className="mt-3">
         <button

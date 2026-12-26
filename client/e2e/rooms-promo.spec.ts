@@ -90,20 +90,20 @@ for (const vp of [
     const asked = await engine(page, false);
     await page.goto("/home", { waitUntil: "domcontentloaded" });
     await expect.poll(() => asked.length, { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
-    await expect(page.getByTestId("home-greeting")).toBeVisible();
+    await expect(page.getByTestId("home-console")).toBeVisible();
     await expect(page.getByTestId("home-rooms-open")).toHaveCount(0);
   });
 }
 
-test("Rooms in the sidebar opens Play's Rooms tab", async ({ page }) => {
+test("Rooms is a tab of Play, not a row of its own in the sidebar", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await engine(page, true);
   await page.goto("/home", { waitUntil: "domcontentloaded" });
   const nav = page.getByRole("navigation", { name: "Primary" });
-  const rooms = nav.getByRole("link", { name: "Rooms", exact: true });
-  await expect(rooms).toBeVisible({ timeout: 30_000 });
+  await expect(nav.getByRole("link", { name: "Play", exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(nav.getByRole("link", { name: "Rooms", exact: true })).toHaveCount(0);
   await shot(page, "sidebar-desktop");
-  await rooms.click();
-  await expect(page).toHaveURL(/\/play$/);
+  await page.getByTestId("home-rooms-open-link").click();
+  await expect(page).toHaveURL(/\/play/);
   await expect(page.getByTestId("rooms-tab")).toBeVisible({ timeout: 30_000 });
 });

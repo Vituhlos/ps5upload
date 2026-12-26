@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { TvHomeButton } from "../../../layout/TvModeFrame";
-import { Check, ChevronDown, ChevronRight, CircleDot, Copy, ExternalLink, MonitorPlay, Play as PlayIcon } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, CircleDot, Copy, ExternalLink,  Play as PlayIcon } from "lucide-react";
 
 import { profileActivate, remoteplayEnable, type RemotePlayReadiness } from "../../../api/ps5";
 import { Button, Callout, PageHeader, Toggle } from "../../../components";
@@ -526,22 +526,17 @@ export default function PlaySetupScreen() {
       {turnOnDialog}
       {confirmDialog}
       <PageHeader
-        icon={MonitorPlay}
         title={tr("play_setup_title", undefined, "Set up Play")}
-        description={tr(
-          "play_setup_description",
-          undefined,
-          "Play streams your PS5 into this app over Remote Play. These steps get a console there once; each one ticks by itself when it's done.",
-        )}
+        compact
         right={<TvHomeButton />}
       />
       {/* Before anyone pairs a console: on plain http the browser hides controllers from the page
           and keeps its best video path for secure pages (the stream still plays, the simpler way). */}
       <InsecurePageHint />
-      <div className="surface-panel space-y-4 p-5" data-testid="play-setup">
+      <div className="space-y-3" data-testid="play-setup">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-sm">
-            <span className="font-medium">
+            <span className="text-lg font-semibold tracking-tight tabular-nums">
               {s.next === null
                 ? tr("play_setup_all_done", undefined, "Play is ready")
                 : tr("play_setup_progress", { done, total }, `${done} of ${total} done`)}
@@ -561,13 +556,21 @@ export default function PlaySetupScreen() {
         </div>
         {/* The console side (jailbreak, kernel patcher, sign-in payload) is set up outside the app. */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--color-muted)]" data-testid="play-setup-video">
-          <span>
+          <details className="min-w-0 flex-1 basis-24 open:basis-full">
+            <summary className="cursor-pointer py-2">{tr("drive_how", "How it works")}</summary>
+            <p className="mb-2">
+              {tr(
+                "play_setup_description",
+                undefined,
+                "Play streams your PS5 into this app over Remote Play. These steps get a console there once; each one ticks by itself when it's done.",
+              )}
+            </p>
             {tr(
               "play_setup_video_note",
               undefined,
               "Play needs the PS5's own Remote Play working first. Setting up the console (the jailbreak, the kernel patcher and the sign-in payload) isn't part of PS5Upload; this video walks through it step by step.",
             )}
-          </span>
+          </details>
           <Button
             size="sm"
             variant="secondary"
@@ -710,7 +713,7 @@ export default function PlaySetupScreen() {
             </span>
           </Callout>
         )}
-        <ol className="space-y-2">
+        <ol className="space-y-1">
           {SETUP_ORDER.map((key, i) => {
             const st = s.states[key];
             const isOpen = open === key;
@@ -718,15 +721,15 @@ export default function PlaySetupScreen() {
             return (
               <li
                 key={key}
-                className={`rounded-xl border p-3 transition-colors ${
-                  isOpen ? "border-[var(--color-accent)]" : "border-[var(--color-border)]"
+                className={`rounded-[var(--radius-card)] px-3 transition-colors ${
+                  isOpen ? "bg-[var(--color-surface-raised)] ring-1 ring-[var(--color-accent)]" : "hover:bg-[var(--color-surface)]"
                 }`}
                 data-step={key}
                 data-state={st}
               >
                 <button
                   type="button"
-                  className="flex w-full items-center gap-3 text-start"
+                  className="flex min-h-11 w-full items-center gap-2 text-start"
                   aria-expanded={isOpen}
                   onClick={() => setOpened(isOpen ? "none" : key)}
                 >
@@ -738,9 +741,10 @@ export default function PlaySetupScreen() {
                   {isOpen ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
                 </button>
                 {isOpen && (
-                  <div className="mt-2 space-y-3 ps-9 text-sm text-[var(--color-muted)]">
+                  <div className="mt-1 space-y-3 pb-3 text-sm sm:ps-9 text-[var(--color-muted)]">
+                    {key === "service" && st !== "wait" && step.act}
                     <p>{step.body}</p>
-                    {st !== "wait" && step.act}
+                    {key !== "service" && st !== "wait" && step.act}
                     {/* A read that failed is not "do the steps above": they may all be done. */}
                     {st === "wait" && s.readError && !s.readiness && (
                       <Callout

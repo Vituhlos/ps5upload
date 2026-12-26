@@ -477,7 +477,7 @@ export function RowActionButtonList({ actions }: { actions: RowAction[] }) {
   return (
     <div
       data-testid="fs-row-actions"
-      className="fs-quiet-actions ms-2 hidden shrink-0 items-center gap-1 roomy:flex"
+      className="fs-quiet-actions ms-2 hidden shrink-0 items-center gap-1 roomy:flex pointer-coarse:hidden!"
     >
       {actions.filter((a) => !a.menuOnly).map((a) => (
         <button
@@ -500,7 +500,7 @@ export function RowActionButtonList({ actions }: { actions: RowAction[] }) {
   );
 }
 
-/** The ⋮ that opens a row's actions in the phone layout (`phone:` in index.css). */
+/** The ⋮ that opens a row's actions on touch screens and in the phone layout (`phone:` in index.css). */
 export function RowActionsTrigger({
   label,
   open,
@@ -528,7 +528,7 @@ export function RowActionsTrigger({
       // tap that should close it would close it and the click reopen it.
       onMouseDown={(ev) => ev.stopPropagation()}
       onClick={(ev) => onToggle(ev.currentTarget.getBoundingClientRect())}
-      className={`-me-1 shrink-0 rounded-full p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-surface-3)] hover:text-[var(--color-text)] roomy:hidden ${hidden ? "invisible" : ""}`}
+      className={`-me-1 shrink-0 rounded-full p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-surface-3)] hover:text-[var(--color-text)] roomy:hidden pointer-coarse:inline-flex! pointer-coarse:min-w-[44px] items-center justify-center ${hidden ? "invisible" : ""}`}
     >
       <MoreVertical size={16} />
     </button>

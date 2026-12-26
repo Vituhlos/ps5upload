@@ -61,7 +61,6 @@ import { useNavigate, useSearchParams } from "react-router";
 import { usePackageViewer } from "../../state/packageViewer";
 import { useShallow } from "zustand/react/shallow";
 import {
-  FolderTree,
   Folder,
   File as FileIcon,
   Search as SearchIcon,
@@ -143,6 +142,7 @@ import {
   Spinner,
   ErrorCard,
 } from "../../components";
+import { RelatedScreens } from "../../components/RelatedScreens";
 import { BrowseButton } from "../../components/BrowseButton";
 import EditSessionBanner from "../../components/EditSessionBanner";
 // Direct import to avoid the barrel's circular-dep warning at build.
@@ -4313,16 +4313,12 @@ export default function FileSystemScreen() {
       {alertDialogNode}
       {promptDialogNode}
       <PageHeader
-        icon={FolderTree}
         title={tr("file_system", undefined, "Files")}
         loading={loading}
         // A phone has the compact header pinned over the list instead (#936).
-        className="phone:hidden"
+        className="mb-3! phone:hidden [&>div>div:last-child]:min-w-0 [&>div>div:last-child]:flex-1"
         right={
-          // On a phone, Add folder / New folder / Refresh / ⋯ show their icon alone
-          // so they fit one line under the title, and the search box takes the
-          // whole next line (order-last + basis-full) instead of squeezing them.
-          <div className="flex items-center gap-1 sm:gap-1.5 max-sm:gap-y-1.5">
+          <div className="flex items-center justify-end gap-1.5 pointer-coarse:[&_button]:min-w-[44px]!">
             {/* Searches every writable drive, the same search the Search screen ran;
                 the results open as a view here (SearchPanel). */}
             <form
@@ -4331,10 +4327,10 @@ export default function FileSystemScreen() {
                 ev.preventDefault();
                 runToolbarSearch();
               }}
-              className="relative max-sm:order-last max-sm:basis-full"
+              className="relative min-w-24 max-w-80 flex-1"
             >
               <SearchIcon
-                size={12}
+                size={15}
                 className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-[var(--color-muted)]"
               />
               <input
@@ -4357,7 +4353,7 @@ export default function FileSystemScreen() {
                   undefined,
                   "Searches every writable drive on your PS5. Use * and ? as wildcards (e.g. *.pkg, PPSA?????)",
                 )}
-                className="input input-sm w-full text-xs sm:w-52 lg:w-64"
+                className="input input-sm w-full! text-xs"
                 // Room for the icon: `.input`'s own padding outranks a utility class.
                 style={{ paddingInlineStart: "1.75rem" }}
               />
@@ -4365,8 +4361,9 @@ export default function FileSystemScreen() {
             <BrowseButton
               purpose="files-upload"
               mode="file"
+              primary
               remote
-              icon={<Upload size={12} />}
+              icon={<Upload size={15} />}
               label={tr("fs_add_files", "Add files")}
               title={tr(
                 "fs_add_files_dialog_title",
@@ -4383,7 +4380,7 @@ export default function FileSystemScreen() {
               <Button
                 variant="secondary"
                 size="sm"
-                leftIcon={<FolderUp size={12} />}
+                leftIcon={<FolderUp size={15} />}
                 onClick={() => void addFolderHere()}
                 className="max-sm:min-w-10! max-sm:px-0 max-sm:[&>span]:sr-only"
                 disabled={loading || !host?.trim() || localBusy !== null}
@@ -4399,7 +4396,7 @@ export default function FileSystemScreen() {
               <BrowseButton
                 purpose="files-upload"
                 mode="folder"
-                icon={<FolderUp size={12} />}
+                icon={<FolderUp size={15} />}
                 label={tr("fs_add_folder", undefined, "Add folder")}
                 title={tr(
                   "fs_add_folder_dialog_title",
@@ -4438,11 +4435,10 @@ export default function FileSystemScreen() {
             <Button
               variant="secondary"
               size="sm"
-              leftIcon={<FolderPlus size={12} />}
+              leftIcon={<FolderPlus size={15} />}
               onClick={() => setMkdirDraft("")}
               disabled={loading || !host?.trim()}
-              // A phone shows the icon alone; the label stays for screen readers.
-              className="max-sm:min-w-10! max-sm:px-0 max-sm:[&>span]:sr-only"
+              className="max-2xl:min-w-10! max-2xl:px-0 max-2xl:[&>span]:sr-only"
               title={tr("fs_new_folder", "New folder")}
             >
               {tr("fs_new_folder", "New folder")}
@@ -4450,11 +4446,11 @@ export default function FileSystemScreen() {
             <Button
               variant="secondary"
               size="sm"
-              leftIcon={<RefreshCw size={12} />}
+              leftIcon={<RefreshCw size={15} />}
               onClick={refresh}
               disabled={loading || !host?.trim()}
               loading={loading}
-              className="max-sm:min-w-10! max-sm:px-0 max-sm:[&>span]:sr-only"
+              className="max-sm:min-w-10! max-2xl:px-0 max-2xl:min-w-9! max-2xl:[&>span]:sr-only"
               title={tr("fs_refresh", "Refresh")}
             >
               {tr("fs_refresh", "Refresh")}
@@ -4463,7 +4459,7 @@ export default function FileSystemScreen() {
               <Button
                 variant={twoPanes ? "primary" : "secondary"}
                 size="sm"
-                leftIcon={<Columns2 size={12} />}
+                leftIcon={<Columns2 size={15} />}
                 aria-pressed={twoPanes}
                 onClick={() => {
                   writeTwoPanes(!twoPanesWanted);
@@ -4482,7 +4478,7 @@ export default function FileSystemScreen() {
             <Button
               variant="secondary"
               size="sm"
-              leftIcon={<MoreHorizontal size={12} />}
+              leftIcon={<MoreHorizontal size={15} />}
               aria-haspopup="menu"
               aria-expanded={moreMenu !== null}
               // The open menu closes on any mousedown outside it; without this the
@@ -4500,6 +4496,9 @@ export default function FileSystemScreen() {
           </div>
         }
       />
+      {(twoPanes || view !== null || !host || payloadStatus !== "up") && (
+        <RelatedScreens of="/files" className="mb-3 phone:hidden" />
+      )}
 
       <ConnectionGate require="payload">
         {/* An open edit session means the browsed mount is a game image
@@ -4581,117 +4580,6 @@ export default function FileSystemScreen() {
         <TwoPanesFrame on={twoPanes} ps={psSide} servers={savedServers} hidden={view !== null}>
         <div hidden={view !== null} data-files-main="">
 
-          {/* Volume picker. Renders only when we have at least one
-            writable volume — otherwise it's clutter. Selecting a
-            volume jumps to its root, mirroring how Library's Move
-            modal lets users pick a destination volume. The picker
-            shows path + free-space so users can spot which mount has
-            headroom for an upload at a glance. */}
-          {/* Drives — internal + external/USB storage as a dedicated, always-
-              visible category (rather than a separate Volumes section). Each
-              chip jumps to that drive's root; external/USB drives get a USB icon
-              + accent border so they stand out. The active drive is highlighted. */}
-          {volumes && volumes.length > 0 && (
-            // A phone picks the drive from the header's drive button instead.
-            <div className="mb-2 flex items-center gap-1 text-xs max-sm:overflow-x-auto sm:flex-wrap sm:gap-1.5 phone:hidden">
-              <span className="me-0.5 inline-flex items-center gap-1 text-[var(--color-muted)] max-sm:sr-only">
-                <HardDrive size={12} />
-                {tr("fs_drives_label", undefined, "Drives")}
-              </span>
-              {volumes.map((v) => {
-                const external =
-                  v.path.startsWith("/mnt/usb") || v.path.startsWith("/mnt/ext");
-                const active = currentVolumePath === v.path;
-                const Icon = external ? Usb : HardDrive;
-                const ejectable = canEjectUsb(v.path);
-                const chip = (
-                  <button
-                    key={v.path}
-                    type="button"
-                    onClick={() => setPath(v.path)}
-                    // A path and a size: left to right in every language ("250 GiB", not "GiB 250").
-                    dir="ltr"
-                    title={`${driveLabel(v)} · ${formatBytes(v.free_bytes)} ${tr("fs_free", "free")}`}
-                    aria-current={active ? "true" : undefined}
-                    // Exactly ONE thing is highlighted: the drive you are
-                    // currently in. Nothing else competes for that meaning.
-                    //
-                    // Before, external drives carried a coloured (ps4) border
-                    // whether or not they were active, so /mnt/ext1 always
-                    // looked selected while /data lit up and dimmed as you
-                    // moved — two different signals wearing the same clothes.
-                    // Drive TYPE is now carried solely by the icon, leaving
-                    // border and background to mean "you are here".
-                    aria-pressed={active}
-                    className="chip shrink-0 gap-1 px-2 py-1 font-mono sm:gap-1.5 sm:px-3 sm:py-1.5"
-                  >
-                    {/* Type lives in the icon: USB glyph for removable
-                        drives, platter for internal. It stays tinted so the
-                        distinction survives, without implying selection. */}
-                    <Icon
-                      size={12}
-                      className={
-                        external
-                          ? "text-[var(--color-ps4)]"
-                          : "text-[var(--color-muted)]"
-                      }
-                    />
-                    {/* The user's name for the drive (#1161) before its path. */}
-                    {v.drive_name && <span className="font-sans font-medium">{v.drive_name}</span>}
-                    {v.path}
-                    <span className="opacity-60">
-                      · {formatBytes(v.free_bytes)}
-                    </span>
-                  </button>
-                );
-                if (!ejectable) return chip;
-                const ejecting = ejectingPath === v.path;
-                return (
-                  <span key={v.path} className="inline-flex shrink-0 items-center gap-0.5">
-                    {chip}
-                    <button
-                      type="button"
-                      onClick={() => void ejectUsb(v.path)}
-                      disabled={ejectingPath !== null}
-                      title={tr("volumes_eject_tooltip", undefined, "Unmount the USB drive so it can be unplugged safely.")}
-                      aria-label={`${tr("volumes_eject", undefined, "Eject")} ${v.path}`}
-                      className="chip shrink-0 px-1.5 py-1 sm:py-1.5"
-                      data-eject={v.path}
-                    >
-                      {ejecting ? <Spinner size={12} /> : <Eject size={12} />}
-                    </button>
-                  </span>
-                );
-              })}
-              {/* Mesh Drives: a shortcut to each drive's home on the console. */}
-              {meshDrives.map((d) => {
-                const here = path === d.hub || path.startsWith(`${d.hub}/`);
-                return (
-                  <button
-                    key={`mesh:${d.id}`}
-                    type="button"
-                    onClick={() => setPath(d.hub)}
-                    title={tr("fs_mesh_drive_shortcut", { name: d.name, path: d.hub }, `Mesh Drive ${d.name}: ${d.hub}`)}
-                    aria-current={here ? "true" : undefined}
-                    aria-pressed={here}
-                    className="chip shrink-0 gap-1 px-2 py-1 sm:gap-1.5 sm:px-3 sm:py-1.5"
-                  >
-                    <FolderSync size={12} className="text-[var(--color-accent-bright)]" />
-                    {d.name}
-                  </button>
-                );
-              })}
-              {/* When the current path sits under no known volume, mirror the old
-                  picker's "(custom path)" affordance so the lack of an active
-                  chip isn't mysterious. */}
-              {currentVolumePath === null && (
-                <span className="rounded-[var(--radius-card)] border border-dashed border-[var(--glass-edge)] shrink-0 whitespace-nowrap px-2 py-1 font-mono text-[var(--color-muted)]">
-                  {tr("fs_volume_picker_custom", undefined, "(custom path)")}
-                </span>
-              )}
-            </div>
-          )}
-
           {/* Breadcrumbs + up-button.
 
               The crumbs scroll horizontally on their own (`overflow-x-auto` on
@@ -4713,11 +4601,122 @@ export default function FileSystemScreen() {
           <div
             data-testid="fs-header"
             className={
-              "phone:relative phone:z-30 phone:mb-2 phone:shrink-0 phone:rounded-[var(--radius-card)] phone:border phone:border-[var(--glass-edge)] phone:bg-[var(--color-float)] phone:p-1 phone:shadow-[var(--edge-highlight),var(--shadow-2)] phone:backdrop-blur-xl phone:landscape:flex phone:landscape:items-center phone:landscape:gap-2" +
+              "roomy:mb-2 roomy:flex roomy:min-w-0 roomy:items-center roomy:gap-2 phone:relative phone:z-30 phone:mb-2 phone:shrink-0 phone:rounded-[var(--radius-card)] phone:border phone:border-[var(--glass-edge)] phone:bg-[var(--color-float)] phone:p-1 phone:shadow-[var(--edge-highlight),var(--shadow-2)] phone:backdrop-blur-xl phone:landscape:flex phone:landscape:items-center phone:landscape:gap-2" +
               // Typing a path, a phone held sideways gives the path row a line of its own (#936).
               (pathDraft !== null ? " phone:landscape:flex-wrap" : "")
             }
           >
+            {/* Volume picker. Renders only when we have at least one
+              writable volume — otherwise it's clutter. Selecting a
+              volume jumps to its root, mirroring how Library's Move
+              modal lets users pick a destination volume. The picker
+              shows path + free-space so users can spot which mount has
+              headroom for an upload at a glance. */}
+            {/* Drives — internal + external/USB storage as a dedicated, always-
+                visible category (rather than a separate Volumes section). Each
+                chip jumps to that drive's root; external/USB drives get a USB icon
+                + accent border so they stand out. The active drive is highlighted. */}
+            {volumes && volumes.length > 0 && (
+              // A phone picks the drive from the header's drive button instead.
+              <div className="flex min-w-0 shrink items-center gap-1.5 overflow-x-auto py-1 text-xs phone:hidden roomy:max-w-[50%] pointer-coarse:[&_button]:min-w-[44px]">
+                <span className="me-0.5 inline-flex items-center gap-1 text-[var(--color-muted)] sr-only">
+                  <HardDrive size={12} />
+                  {tr("fs_drives_label", undefined, "Drives")}
+                </span>
+                {volumes.map((v) => {
+                  const external =
+                    v.path.startsWith("/mnt/usb") || v.path.startsWith("/mnt/ext");
+                  const active = currentVolumePath === v.path;
+                  const Icon = external ? Usb : HardDrive;
+                  const ejectable = canEjectUsb(v.path);
+                  const chip = (
+                    <button
+                      key={v.path}
+                      type="button"
+                      onClick={() => setPath(v.path)}
+                      // A path and a size: left to right in every language ("250 GiB", not "GiB 250").
+                      dir="ltr"
+                      title={`${driveLabel(v)} · ${formatBytes(v.free_bytes)} ${tr("fs_free", "free")}`}
+                      aria-current={active ? "true" : undefined}
+                      // Exactly ONE thing is highlighted: the drive you are
+                      // currently in. Nothing else competes for that meaning.
+                      //
+                      // Before, external drives carried a coloured (ps4) border
+                      // whether or not they were active, so /mnt/ext1 always
+                      // looked selected while /data lit up and dimmed as you
+                      // moved — two different signals wearing the same clothes.
+                      // Drive TYPE is now carried solely by the icon, leaving
+                      // border and background to mean "you are here".
+                      aria-pressed={active}
+                      className="chip shrink-0 gap-1 px-2 py-1 font-medium sm:gap-1.5 sm:px-3 sm:py-1.5"
+                    >
+                      {/* Type lives in the icon: USB glyph for removable
+                          drives, platter for internal. It stays tinted so the
+                          distinction survives, without implying selection. */}
+                      <Icon
+                        size={12}
+                        className={
+                          external
+                            ? "text-[var(--color-ps4)]"
+                            : "text-[var(--color-muted)]"
+                        }
+                      />
+                      {/* The user's name for the drive (#1161) before its path. */}
+                      {v.drive_name && <span className="font-sans font-medium">{v.drive_name}</span>}
+                      {v.path}
+                      <span className="opacity-60">
+                        · {formatBytes(v.free_bytes)}
+                      </span>
+                    </button>
+                  );
+                  if (!ejectable) return chip;
+                  const ejecting = ejectingPath === v.path;
+                  return (
+                    <span key={v.path} className="inline-flex shrink-0 items-center gap-0.5">
+                      {chip}
+                      <button
+                        type="button"
+                        onClick={() => void ejectUsb(v.path)}
+                        disabled={ejectingPath !== null}
+                        title={tr("volumes_eject_tooltip", undefined, "Unmount the USB drive so it can be unplugged safely.")}
+                        aria-label={`${tr("volumes_eject", undefined, "Eject")} ${v.path}`}
+                        className="chip shrink-0 pointer-coarse:min-w-11 px-1.5 py-1 sm:py-1.5"
+                        data-eject={v.path}
+                      >
+                        {ejecting ? <Spinner size={12} /> : <Eject size={12} />}
+                      </button>
+                    </span>
+                  );
+                })}
+                {/* Mesh Drives: a shortcut to each drive's home on the console. */}
+                {meshDrives.map((d) => {
+                  const here = path === d.hub || path.startsWith(`${d.hub}/`);
+                  return (
+                    <button
+                      key={`mesh:${d.id}`}
+                      type="button"
+                      onClick={() => setPath(d.hub)}
+                      title={tr("fs_mesh_drive_shortcut", { name: d.name, path: d.hub }, `Mesh Drive ${d.name}: ${d.hub}`)}
+                      aria-current={here ? "true" : undefined}
+                      aria-pressed={here}
+                      className="chip shrink-0 gap-1 px-2 py-1 sm:gap-1.5 sm:px-3 sm:py-1.5"
+                    >
+                      <FolderSync size={12} className="text-[var(--color-accent-bright)]" />
+                      {d.name}
+                    </button>
+                  );
+                })}
+                {/* When the current path sits under no known volume, mirror the old
+                    picker's "(custom path)" affordance so the lack of an active
+                    chip isn't mysterious. */}
+                {currentVolumePath === null && (
+                  <span className="rounded-[var(--radius-card)] border border-dashed border-[var(--glass-edge)] shrink-0 whitespace-nowrap px-2 py-1 font-mono text-[var(--color-muted)]">
+                    {tr("fs_volume_picker_custom", undefined, "(custom path)")}
+                  </span>
+                )}
+              </div>
+            )}
+
             {phoneSelecting ? (
               <PhoneSelectionRow
                 countLabel={tr("fs_selected_count", { count: selected.size }, `${selected.size} selected`)}
@@ -4750,8 +4749,8 @@ export default function FileSystemScreen() {
                 disabled={!host?.trim()}
               />
             )}
-            <div className={"mb-2 flex items-center gap-1 rounded-full border border-[var(--glass-edge)] bg-[var(--color-surface-raised)] px-1.5 py-0.5 text-xs sm:mb-4 sm:px-2.5 sm:py-1.5 shadow-[var(--edge-highlight),var(--shadow-1)] phone:mb-0! phone:landscape:min-w-0 phone:landscape:flex-1 phone:landscape:py-0.5!" + (pathDraft !== null ? " phone:landscape:basis-full" : "")}>
-              <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+            <div className={"flex items-center gap-1 rounded-full bg-[var(--color-surface-raised)] px-1.5 py-0.5 text-xs roomy:min-w-0 roomy:flex-1 roomy:py-1 pointer-coarse:[&_button]:min-w-[44px] phone:landscape:min-w-0 phone:landscape:flex-1 phone:landscape:py-0.5!" + (pathDraft !== null ? " phone:landscape:basis-full phone:px-0! phone:gap-0! phone:[&>div:first-child]:gap-0!" : "")}>
+              <div className="flex min-w-0 flex-1 items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setPath(parent(path))}
@@ -4809,46 +4808,52 @@ export default function FileSystemScreen() {
                   </>
                 ) : (
                   <>
-                    {crumbs(path).map((c, i, arr) => (
-                      <span
-                        key={c.path}
-                        className="flex shrink-0 items-center gap-1"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setPath(c.path)}
-                          // The first crumb is only an icon: its name is the path it opens.
-                          aria-label={i === 0 ? c.path : undefined}
-                          title={i === 0 ? c.path : undefined}
-                          {...(i < arr.length - 1 ? dropProps(c.path) : {})}
-                          className={
-                            (dropTarget === c.path ? "ring-2 ring-[var(--color-accent)] " : "") +
-                            "rounded px-1.5 py-0.5 font-mono " +
-                            (i === arr.length - 1
-                              ? "font-medium text-[var(--color-text)]"
-                              : "text-[var(--color-muted)] hover:bg-[var(--color-surface-3)] hover:text-[var(--color-text)]")
-                          }
-                        >
-                          {i === 0 ? (
-                            <Home size={12} className="inline -translate-y-[1px]" />
-                          ) : (
-                            c.label
-                          )}
-                        </button>
-                        {i < arr.length - 1 && (
-                          <ChevronRight
-                            size={12}
-                            className="text-[var(--color-muted)] rtl:rotate-180"
-                          />
-                        )}
-                      </span>
-                    ))}
+                    {/* Anchor a long path at its end, including in RTL. Keep the parent and
+                        edit buttons outside the strip so both stay within reach. */}
+                    <div key={path} className="flex min-w-0 flex-1 flex-row-reverse overflow-x-auto">
+                      <div className="flex min-w-full shrink-0 items-center gap-1">
+                        {crumbs(path).map((c, i, arr) => (
+                          <span
+                            key={c.path}
+                            className="flex shrink-0 items-center gap-1"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setPath(c.path)}
+                              // The first crumb is only an icon: its name is the path it opens.
+                              aria-label={i === 0 ? c.path : undefined}
+                              title={i === 0 ? c.path : undefined}
+                              {...(i < arr.length - 1 ? dropProps(c.path) : {})}
+                              className={
+                                (dropTarget === c.path ? "ring-2 ring-[var(--color-accent)] " : "") +
+                                "rounded px-1.5 py-0.5 font-mono " +
+                                (i === arr.length - 1
+                                  ? "font-medium text-[var(--color-text)]"
+                                  : "text-[var(--color-muted)] hover:bg-[var(--color-surface-3)] hover:text-[var(--color-text)]")
+                              }
+                            >
+                              {i === 0 ? (
+                                <Home size={12} className="inline -translate-y-[1px]" />
+                              ) : (
+                                c.label
+                              )}
+                            </button>
+                            {i < arr.length - 1 && (
+                              <ChevronRight
+                                size={12}
+                                className="text-[var(--color-muted)] rtl:rotate-180"
+                              />
+                            )}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
                     <button
                       type="button"
                       onClick={() => setPathDraft(path)}
                       title={tr("fs_go_to_path", undefined, "Go to path")}
                       data-testid="fs-path-edit"
-                      className="ms-1 shrink-0 rounded-full p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-surface-3)] hover:text-[var(--color-text)]"
+                      className="shrink-0 rounded-full p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-surface-3)] hover:text-[var(--color-text)]"
                     >
                       <Pencil size={12} />
                     </button>
@@ -4880,10 +4885,18 @@ export default function FileSystemScreen() {
                 }
               />
             </div>
+            {!twoPanes && host && payloadStatus === "up" && (
+              <RelatedScreens of="/files" className="shrink-0 phone:hidden max-xl:[&_span]:sr-only max-xl:[&_a]:min-w-11 max-xl:[&_a]:justify-center" />
+            )}
           </div>
 
           {/* Everything under the header: on a phone, the one part that scrolls. */}
-          <div data-files-scroll="" data-scroll-inner="">
+          <div
+            data-files-scroll=""
+            data-scroll-inner=""
+            // On a short screen the floating selection bar must not cover a row's tap target.
+            className={phoneSelecting ? "landscape:mb-[calc(var(--safe-bottom)+5rem)]" : undefined}
+          >
           {/* Clipboard banner: non-empty clipboard shows what's staged and
             where it came from; paste target is always the current path. A phone has a bar
             at the bottom instead (PhoneStagedBar). */}
@@ -5488,7 +5501,7 @@ export default function FileSystemScreen() {
 
             <ul
               ref={rowsListRef}
-              className="grid gap-1.5"
+              className="grid gap-0.5"
               style={{ paddingTop: rowsBefore, paddingBottom: rowsAfter }}
               // ↑ / ↓ from a focused row move to the row above or below it.
               onKeyDown={(ev) => {
@@ -5577,14 +5590,14 @@ export default function FileSystemScreen() {
                       toggleSelected(e.name);
                     }}
                     className={
-                      "flex items-center gap-2 rounded-[var(--radius-card)] border px-2.5 py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] sm:gap-3 sm:px-3.5 sm:py-2.5 phone:select-none phone:[-webkit-touch-callout:none] " +
+                      "flex items-center gap-2 rounded-lg border px-2.5 py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] sm:gap-3 sm:px-3 sm:py-1.5 phone:select-none phone:[-webkit-touch-callout:none] " +
                       (isRevealed ? "fs-reveal " : "") +
                       (isDir && dropTarget === joinPath(path, e.name)
                         ? "ring-2 ring-[var(--color-accent)] "
                         : "") +
                       (isSelected
                         ? "border-[color-mix(in_srgb,var(--color-accent)_40%,transparent)] bg-[var(--color-accent-soft)]"
-                        : "border-[var(--glass-edge)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-float)]")
+                        : "border-transparent even:bg-[var(--color-surface)] hover:bg-[var(--color-float)]")
                     }
                   >
                     {!phone && rowBox}

@@ -24,7 +24,6 @@ import { useHiddenGamesStore } from "../../state/hiddenGames";
 import { COVER_THUMB_PX, CollectionCover } from "./CollectionCover";
 import {
   CoverCaption,
-  CoverFrame,
   CoverTag,
   MetaDot,
   PlatformTag,
@@ -287,13 +286,17 @@ export function ConsoleBadge({ state }: { state?: GameConsoleState }) {
           : undefined
       }
     >
-      {state.installed_version
-        ? tr(
-            "collection.badge_installed_v",
-            { v: state.installed_version },
-            "Installed · {v}",
-          )
-        : tr("collection.badge_installed", undefined, "Installed")}
+      {state.installed_version ? (
+        // A phone's cover has no room for the version beside Play.
+        <>
+          <span className="sm:hidden">{tr("collection.badge_installed", undefined, "Installed")}</span>
+          <span className="max-sm:hidden">
+            {tr("collection.badge_installed_v", { v: state.installed_version }, "Installed · {v}")}
+          </span>
+        </>
+      ) : (
+        tr("collection.badge_installed", undefined, "Installed")
+      )}
       {state.dlc_missing.length > 0
         ? ` · +${state.dlc_missing.length} DLC`
         : ""}
@@ -335,7 +338,7 @@ function ActivityBadge({ activity }: { activity: CopyActivity }) {
 }
 
 /** The cover from the online title database: with the console off there is no icon to read. */
-function OnlineCover({ game }: { game: CollectionGame }) {
+export function OnlineCover({ game }: { game: CollectionGame }) {
   const cover = useTitleInfo(game.game_id)?.coverImageUrl;
   return <CollectionCover game={{ ...game, cover_url: cover ?? undefined }} size={COVER_THUMB_PX} className="h-full" />;
 }
@@ -399,7 +402,7 @@ export const CollectionCard = memo(function CollectionCard({
   const tooNew = firmwareShortfall(game, consoleFw ?? null);
   const showPlay = !!play && !selecting && !!onPlay && !!onStop;
   const focusRing =
-    "rounded-[var(--radius-card)] text-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-accent)]";
+    "rounded-[0.875rem] text-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-accent)]";
   return (
     <div className="group flex min-w-0 flex-col" data-testid="collection-card">
       <div className="relative flex min-w-0 flex-col">
@@ -410,98 +413,7 @@ export const CollectionCard = memo(function CollectionCard({
           aria-label={game.title}
           aria-pressed={selecting ? !!selected : undefined}
         >
-          <CoverFrame
-            interactive
-            overlay={
-              <>
-                {/* One row that wraps: two tags on their own corners overlapped on a phone (#1165). */}
-                <div className="absolute inset-x-2 top-2 flex flex-wrap items-center gap-1">
-                  {selecting && (
-                    <span
-                      aria-hidden
-                      className={`grid size-5 place-items-center rounded-full border ${
-                        selected
-                          ? "border-[var(--color-accent)] bg-[var(--color-accent-solid)] text-white"
-                          : "border-white/70 bg-black/40"
-                      }`}
-                    >
-                      {selected && <Check size={12} strokeWidth={3} />}
-                    </span>
-                  )}
-                  <PlatformTag platform={game.platform} />
-                  {hasCheats && (
-                    <CoverTag
-                      tone="neutral"
-                      icon={<Shield size={11} aria-hidden />}
-                      title={tr(
-                        "collection.cheats_hint",
-                        undefined,
-                        "The cheat repositories have cheats for this game.",
-                      )}
-                    >
-                      {tr("collection.cheats_tag", undefined, "Cheats")}
-                    </CoverTag>
-                  )}
-                {game.is_duplicate && (
-                  <span className="ms-auto">
-                    <CoverTag
-                      tone="warn"
-                      icon={<CopyIcon size={11} aria-hidden />}
-                      title={tr(
-                        "collection.duplicate_hint",
-                        undefined,
-                        "More than one full copy of this game is on disk.",
-                      )}
-                    >
-                      {tr("collection.duplicate", undefined, "Duplicate")}
-                    </CoverTag>
-                  </span>
-                )}
-                </div>
-                {/* Room on the right for the Play control, which sits over this corner. */}
-                <div
-                  className={`absolute inset-x-2 bottom-2 flex flex-wrap items-end justify-between gap-1 ${
-                    showPlay ? "pe-11 sm:pe-[6.75rem]" : ""
-                  }`}
-                >
-                  {installingOn ? (
-                    <CoverTag tone="accent" icon={<Download size={11} aria-hidden />}>
-                      {tr("cw_lease_installing_on", { device: installingOn }, "{device} is installing")}
-                    </CoverTag>
-                  ) : running ? (
-                    <CoverTag
-                      tone="good"
-                      icon={
-                        <CircleDot
-                          size={11}
-                          className="animate-pulse"
-                          aria-hidden
-                        />
-                      }
-                      title={tr(
-                        "installed_now_playing",
-                        undefined,
-                        "Now playing",
-                      )}
-                    >
-                      {tr("installed_badge_playing", undefined, "Playing")}
-                    </CoverTag>
-                  ) : (
-                    <ConsoleBadge state={consoleState} />
-                  )}
-                  {tooNew && consoleFw && (
-                    <FirmwareBadge need={tooNew} have={consoleFw} />
-                  )}
-                  {activity &&
-                    (activity.phase === "building" ||
-                      activity.phase === "queued" ||
-                      activity.phase === "sending") && (
-                      <ActivityBadge activity={activity} />
-                    )}
-                </div>
-              </>
-            }
-          >
+          <span className="shelf-cover relative block aspect-square bg-[var(--color-surface-3)]">
             {(onlyOnConsole || onlyOnDrives) && host ? (
               // Nothing of it on this computer to read a cover from: the console's own icon.
               <GameIcon
@@ -517,12 +429,97 @@ export const CollectionCard = memo(function CollectionCard({
             ) : (
               <CollectionCover game={game} size={COVER_THUMB_PX} className="h-full" />
             )}
-          </CoverFrame>
+            {/* One row that wraps: two tags on their own corners overlapped on a phone (#1165). */}
+            <div className="absolute inset-x-2 top-2 flex flex-wrap items-center gap-1">
+              {selecting && (
+                <span
+                  aria-hidden
+                  className={`grid size-5 place-items-center rounded-full border ${
+                    selected
+                      ? "border-[var(--color-accent)] bg-[var(--color-accent-solid)] text-white"
+                      : "border-white/70 bg-black/40"
+                  }`}
+                >
+                  {selected && <Check size={12} strokeWidth={3} />}
+                </span>
+              )}
+              <PlatformTag platform={game.platform} />
+              {hasCheats && (
+                <CoverTag
+                  tone="neutral"
+                  icon={<Shield size={11} aria-hidden />}
+                  title={tr(
+                    "collection.cheats_hint",
+                    undefined,
+                    "The cheat repositories have cheats for this game.",
+                  )}
+                >
+                  {tr("collection.cheats_tag", undefined, "Cheats")}
+                </CoverTag>
+              )}
+            {game.is_duplicate && (
+              <span className="ms-auto">
+                <CoverTag
+                  tone="warn"
+                  icon={<CopyIcon size={11} aria-hidden />}
+                  title={tr(
+                    "collection.duplicate_hint",
+                    undefined,
+                    "More than one full copy of this game is on disk.",
+                  )}
+                >
+                  {tr("collection.duplicate", undefined, "Duplicate")}
+                </CoverTag>
+              </span>
+            )}
+            </div>
+            {/* Room on the right for the Play control, which sits over this corner. */}
+            <div
+              className={`absolute inset-x-2 bottom-2 flex flex-wrap items-end justify-between gap-1 ${
+                !showPlay ? "" : play === "play" ? "pe-11" : "pe-11 sm:pe-[6.75rem]"
+              }`}
+            >
+              {installingOn ? (
+                <CoverTag tone="accent" icon={<Download size={11} aria-hidden />}>
+                  {tr("cw_lease_installing_on", { device: installingOn }, "{device} is installing")}
+                </CoverTag>
+              ) : running ? (
+                <CoverTag
+                  tone="good"
+                  icon={
+                    <CircleDot
+                      size={11}
+                      className="animate-pulse"
+                      aria-hidden
+                    />
+                  }
+                  title={tr(
+                    "installed_now_playing",
+                    undefined,
+                    "Now playing",
+                  )}
+                >
+                  {tr("installed_badge_playing", undefined, "Playing")}
+                </CoverTag>
+              ) : (
+                <ConsoleBadge state={consoleState} />
+              )}
+              {tooNew && consoleFw && (
+                <FirmwareBadge need={tooNew} have={consoleFw} />
+              )}
+              {activity &&
+                (activity.phase === "building" ||
+                  activity.phase === "queued" ||
+                  activity.phase === "sending") && (
+                  <ActivityBadge activity={activity} />
+                )}
+            </div>
+          </span>
         </button>
         {showPlay && (
           // Beside the cover's button, not in it (a button cannot hold another): over the cover's
           // bottom corner, lifted with the cover on hover.
-          <div className="absolute bottom-[0.9375rem] end-[0.9375rem] flex transition-transform duration-200 ease-out group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 sm:bottom-[1.0625rem] sm:end-[1.0625rem]">
+          <div className="absolute bottom-2 end-2 flex transition-transform duration-200 ease-out group-hover:-translate-y-1 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
             <PlayControl
               state={play}
               title={game.title}

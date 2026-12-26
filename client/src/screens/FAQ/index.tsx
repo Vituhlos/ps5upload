@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { ChevronDown, HelpCircle, Link2, Search, X } from "lucide-react";
+import { ChevronDown,  Link2, Search, X } from "lucide-react";
 
 import {
   PageHeader,
@@ -86,7 +86,7 @@ function Question({
   return (
     <li
       id={item.id}
-      className="surface-panel"
+      className="rounded-[var(--radius-field)] bg-[var(--color-surface)]"
       data-testid="faq-item"
     >
       <button
@@ -123,7 +123,7 @@ function Question({
             <button
               type="button"
               onClick={() => void onCopyLink().then(setCopied)}
-              className="mt-1 inline-flex items-center gap-1 text-[11px] text-[var(--color-muted)] hover:text-[var(--color-text)]"
+              className="mt-1 inline-flex min-h-11 items-center gap-1 text-[11px] text-[var(--color-muted)] hover:text-[var(--color-text)]"
             >
               <Link2 size={11} aria-hidden />
               <span aria-live="polite">
@@ -247,7 +247,6 @@ export default function FAQScreen({ embedded = false }: { embedded?: boolean } =
     <div className={embedded ? "" : "app-page"}>
       {!embedded && (
         <PageHeader
-          icon={HelpCircle}
           title={tr("faq", undefined, "FAQ")}
           description={tr(
             "faq_description_v2",
@@ -263,14 +262,14 @@ export default function FAQScreen({ embedded = false }: { embedded?: boolean } =
             {tr("faq_english_only", undefined, "The FAQ is in English. Search for English words or an error code.")}
           </p>
         )}
-        <div className="mb-4 flex items-center gap-2 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2">
+        <div className="mb-3 flex min-h-11 items-center gap-2 rounded-full bg-[var(--color-surface-raised)] px-4 focus-within:ring-2 focus-within:ring-[var(--color-accent)]">
           <Search size={14} className="shrink-0 text-[var(--color-muted)]" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={tr("faq_search_placeholder", undefined, "Search the FAQ…")}
             aria-label={tr("faq_search_placeholder", undefined, "Search the FAQ…")}
-            className="max-md:min-h-11 flex-1 bg-transparent text-sm outline-none placeholder:text-[var(--color-muted)]"
+            className="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[var(--color-muted)]"
           />
           {query && (
             <span className="shrink-0 text-xs text-[var(--color-muted)]" data-testid="faq-hit-count">
@@ -281,7 +280,7 @@ export default function FAQScreen({ embedded = false }: { embedded?: boolean } =
             <button
               type="button"
               onClick={() => setQuery("")}
-              className="rounded-full p-1 text-[var(--color-muted)] hover:bg-[var(--color-surface-3)]"
+              className="-me-3 grid size-11 shrink-0 place-items-center rounded-full text-[var(--color-muted)] hover:bg-[var(--color-surface-3)]"
               aria-label={tr("faq_clear_search", undefined, "Clear search")}
             >
               <X size={12} />
@@ -375,13 +374,14 @@ export default function FAQScreen({ embedded = false }: { embedded?: boolean } =
         {doc && words.length === 0 && group && topic && (
           <>
             {doc.intro && groups[0]?.topics[0]?.id === topic.id && (
-              <div className="mb-2 text-sm text-[var(--color-muted)]">
+              <details className="mb-1 text-xs text-[var(--color-muted)]">
+                <summary className="cursor-pointer py-2">{tr("drive_how", undefined, "How it works")}</summary>
                 <MarkdownView source={doc.intro.replace(/^-{3,}\s*$/gm, "")} />
-              </div>
+              </details>
             )}
             {groups.length > 1 && (
               <Tabs
-                className="mb-4"
+                className="mb-2 flex-nowrap! overflow-x-auto py-1 [&>button]:shrink-0"
                 variant="underline"
                 ariaLabel={tr("faq", undefined, "FAQ")}
                 value={group.id}
@@ -392,7 +392,7 @@ export default function FAQScreen({ embedded = false }: { embedded?: boolean } =
                 tabs={groups.map((g) => ({ id: g.id, label: g.name }))}
               />
             )}
-            <div className="grid gap-5 md:grid-cols-[14rem_minmax(0,1fr)]">
+            <div className="grid gap-3 md:gap-5 md:grid-cols-[14rem_minmax(0,1fr)]">
               <nav
                 aria-label={tr("faq_topics", undefined, "Topics")}
                 className="flex gap-1 overflow-x-auto md:sticky md:top-2 md:flex-col md:self-start md:overflow-visible"
@@ -403,7 +403,7 @@ export default function FAQScreen({ embedded = false }: { embedded?: boolean } =
                     type="button"
                     aria-current={t.id === topic.id ? "page" : undefined}
                     onClick={() => showTopic(t.id)}
-                    className={`shrink-0 rounded-full px-3.5 py-2 text-start text-sm md:shrink md:rounded-[var(--radius-field)] ${
+                    className={`min-h-11 shrink-0 rounded-full px-3.5 py-2 text-start text-sm md:shrink md:rounded-[var(--radius-field)] ${
                       t.id === topic.id
                         ? "bg-[var(--color-accent-soft)] font-medium text-[var(--color-text)]"
                         : "text-[var(--color-muted)] hover:bg-[var(--color-surface-3)] hover:text-[var(--color-text)]"

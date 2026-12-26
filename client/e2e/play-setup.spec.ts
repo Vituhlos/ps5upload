@@ -207,11 +207,11 @@ test("Play sits under Home at the top of the sidebar, not in Console", async ({ 
   const nav = page.getByRole("navigation").first();
   const home = nav.locator('a[href="/home"]').first();
   const play = nav.locator('a[href="/play"]');
-  const bug = nav.locator('a[href="/bug-report"]').first();
+  const files = nav.locator('a[href="/files"]').first();
   await expect(play).toHaveCount(1, { timeout: 30_000 });
   const y = async (l: typeof home) => (await l.boundingBox())!.y;
   expect(await y(home)).toBeLessThan(await y(play));
-  expect(await y(play)).toBeLessThan(await y(bug));
+  expect(await y(play)).toBeLessThan(await y(files));
   await expect(play).toContainText("Play");
 });
 
@@ -331,7 +331,7 @@ test("Home's Play card can be hidden, and comes back from Play › Set up", asyn
   await card.getByTestId("home-play-hide").click();
   await expect(card).toHaveCount(0);
   // The rest of Home is still there.
-  await expect(page.getByTestId("home-greeting")).toBeVisible();
+  await expect(page.getByTestId("home-console")).toBeVisible();
   await page.goto("/play/setup", { waitUntil: "domcontentloaded" });
   await page.getByRole("switch", { name: "Show Play on Home" }).click();
   await page.goto("/home", { waitUntil: "domcontentloaded" });

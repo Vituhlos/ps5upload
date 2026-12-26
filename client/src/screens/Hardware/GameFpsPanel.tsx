@@ -310,20 +310,23 @@ export default function GameFpsPanel({ host }: { host: string }) {
         </>
       )}
 
-      <p className="mt-3 text-xs text-[var(--color-muted)]">
-        {tr(
-          "game_fps_explainer",
-          undefined,
-          "Sampled once a second from the console's display: the frames it showed in each second, not the time of single frames. The 1% low is the average of the slowest 1% of seconds. A capture also notes the console's temperatures every 5 seconds.",
-        )}
-      </p>
-      <p className="mt-2 text-xs text-[var(--color-muted)]">
-        {tr(
-          "game_fps_tv_note",
-          undefined,
-          "Shown here, not on the TV: drawing over a game means changing the PS5's system screen, which can crash the console.",
-        )}
-      </p>
+      <details className="mt-2 text-xs text-[var(--color-muted)]">
+        <summary className="cursor-pointer py-1">{tr("library_details", "Details")}</summary>
+        <p className="mt-3 text-xs text-[var(--color-muted)]">
+          {tr(
+            "game_fps_explainer",
+            undefined,
+            "Sampled once a second from the console's display: the frames it showed in each second, not the time of single frames. The 1% low is the average of the slowest 1% of seconds. A capture also notes the console's temperatures every 5 seconds.",
+          )}
+        </p>
+        <p className="mt-2 text-xs text-[var(--color-muted)]">
+          {tr(
+            "game_fps_tv_note",
+            undefined,
+            "Shown here, not on the TV: drawing over a game means changing the PS5's system screen, which can crash the console.",
+          )}
+        </p>
+      </details>
     </section>
   );
 }

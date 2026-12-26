@@ -11,6 +11,7 @@
  * Each tab fetches its own data when opened.
  */
 import { formatDate } from "../../lib/formatDate";
+import { useStageScreen } from "../../lib/useStageScreen";
 import { useGameLaunch } from "../../lib/useGameLaunch";
 import { useStreamLaunch } from "../Play/game/streamLaunch";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -116,6 +117,14 @@ import { useOnChange } from "../../lib/useOnChange";
 const TAB_IDS = ["overview", "cheats", "saves", "addons", "updates"] as const;
 
 type TabId = (typeof TAB_IDS)[number];
+
+// Mount the light only once game data exists, after the loading/empty states.
+function GameStage({ children }: { children: React.ReactNode }) {
+  const page = useRef<HTMLDivElement>(null);
+  useStageScreen(page);
+  // Not isolated: a dialog opened in here has to stand over the phone's bottom navigation.
+  return <div ref={page} className="relative min-h-full">{children}</div>;
+}
 
 export default function GameHubScreen() {
   const { title_id } = useParams<{ title_id: string }>();
@@ -350,7 +359,6 @@ export default function GameHubScreen() {
     return (
       <div className="p-6">
         <PageHeader
-          icon={Gamepad2}
           title={title_id}
           description={tr("game_hub_not_found", undefined, "Game not found")}
           right={
@@ -413,341 +421,349 @@ export default function GameHubScreen() {
   const collectionCover = game.source === "collection" ? knownCover : null;
 
   return (
-    <div className="app-page">
-      {launcher.dialogs}
-      {sharing && (
-        <SharePanel
-          target={{
-            titleId: game.titleId,
-            title: game.name,
-            host: connectedHost || null,
-            consolePath:
-              connectedEntry?.installed && connectedEntry.registered_from
-                ? connectedEntry.registered_from
-                : game.source !== "collection" && game.path
-                  ? game.path
-                  : null,
-            copies: gv.view?.copies ?? [],
-          }}
-          onClose={() => setSharing(false)}
-        />
-      )}
-      {/* Hero: the framed cover beside a big title and the facts as chips, on a panel lit by the
-          cover's own colours. */}
-      <div className="mb-4">
-        <button
-          type="button"
-          data-testid="game-back"
-          onClick={goBack}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]"
-        >
-          <ArrowLeft size={15} className="rtl:rotate-180" />
-          {tr("game_hub_back_games", undefined, "Back")}
-        </button>
-      </div>
-      <header className="surface-panel play-stage mb-6 p-5 sm:p-7">
-        <div className="play-stage-light is-strong" aria-hidden data-testid="game-light">
+    <GameStage>
+      <div className="homestage-glow" aria-hidden>
+        <div className="homestage-wash has-art" data-testid="game-light">
           {knownCover ? (
             <CollectionCover game={knownCover} size={COVER_THUMB_PX} />
           ) : (
             <GameIcon host={host ?? ""} titleId={game.titleId} gamePath={game.path} alt="" size={120} rounded="" fill />
           )}
         </div>
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
-          <CoverFrame
-            className="w-36 shrink-0 sm:w-44"
-            overlay={
-              gv.view?.platform ? (
-                <span className="absolute left-2 top-2">
-                  <PlatformTag platform={gv.view.platform} />
-                </span>
-              ) : null
-            }
-          >
-            {collectionCover ? (
-              // The Collection's cover, with the same fallbacks as its cards (the IPC when the
-              // window's own load is refused, then the initials): never a broken image.
-              <CollectionCover className="h-full" game={collectionCover} />
-            ) : (
-              <GameIcon
-                host={host ?? ""}
-                titleId={game.titleId}
-                gamePath={game.path}
-                alt={game.name}
-                size={120}
-                rounded=""
-                fill
-              />
-            )}
-          </CoverFrame>
-
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-[1.5rem] leading-[1.2] font-semibold tracking-[-0.02em] [overflow-wrap:anywhere] sm:text-[2.1rem]">
-              {game.name}
-            </h1>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <FactChip mono>{game.titleId}</FactChip>
-              {game.size > 0 && <FactChip>{formatBytes(game.size)}</FactChip>}
-              {running && (
-                <FactChip
-                  tone="good"
-                  icon={
-                    <CircleDot
-                      size={12}
-                      className="animate-pulse"
-                      aria-hidden
-                    />
-                  }
-                >
-                  {tr("installed_badge_playing", undefined, "Playing")}
-                </FactChip>
-              )}
-              {/* Captures are filed by date, not by game, so this opens all of them. */}
-              <button
-                type="button"
-                onClick={() => navigate("/captures")}
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--glass-edge)] bg-[var(--color-surface-raised)] px-3 text-xs font-medium text-[var(--color-text)] shadow-[var(--edge-highlight)] transition-colors hover:bg-[var(--color-surface)]"
-              >
-                <ImageIcon size={12} aria-hidden />
-                {tr("captures", undefined, "Screenshots & clips")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSharing(true)}
-                data-testid="game-share"
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--glass-edge)] bg-[var(--color-surface-raised)] px-3 text-xs font-medium text-[var(--color-text)] shadow-[var(--edge-highlight)] transition-colors hover:bg-[var(--color-surface)]"
-              >
-                <Share2 size={12} aria-hidden />
-                {tr("share_button", undefined, "Share")}
-              </button>
-            </div>
-            {/* What most people open this page for, first. Not when it can't start here now: the
-                console's row below says why, and what to do. */}
-            {mainPlay && (
-              <div className="mt-5 flex flex-wrap items-center gap-3">
-                <Button
-                  size="lg"
-                  variant="primary"
-                  leftIcon={
-                    launching ? <Spinner size={16} /> : mainPlay === "stream" ? <MonitorPlay size={17} /> : <Play size={16} />
-                  }
-                  disabled={launching}
-                  onClick={mainPlay === "stream" ? handlePlayStream : () => void handleLaunch()}
-                  data-testid={mainPlay === "stream" ? "game-play-stream" : "game-launch"}
-                >
-                  {launching
-                    ? tr("game_hub_launching", undefined, "Starting…")
-                    : mainPlay === "stream"
-                      ? tr("game_play_here", undefined, "Play")
-                      : tr("game_launch_on_ps5", undefined, "Launch on PS5")}
-                </Button>
-                {profiles.length > 1 && (
-                  <span className="text-sm text-[var(--color-muted)]">{names[connectedHost] ?? connectedHost}</span>
-                )}
-              </div>
-            )}
-            <PlayedLine
-              seconds={playSeconds}
-              lastSeenMs={lastSeenMs}
-              consoleSeconds={consolePlay?.get(game.titleId)}
-            />
-            {gv.view &&
-              (gv.view.consoles.length > 0 || gv.view.copies.length > 0) && (
-                <p
-                  className="mt-3 text-sm text-[var(--color-muted)]"
-                  data-testid="game-summary"
-                >
-                  {summaryLine(
-                    rosterOnly(gv.view, Object.keys(names)),
-                    names,
-                    tr,
-                  )}
-                </p>
-              )}
-            {game.path && (
-              <p
-                className="mt-2 truncate font-mono text-xs text-[var(--color-muted)]"
-                title={game.path}
-                data-testid="game-path"
-              >
-                {game.path}
-              </p>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* Tabs */}
-      <Tabs
-        tabs={tabs}
-        value={activeTab}
-        onChange={(id) => setSearchParams({ tab: id })}
-        variant="underline"
-        ariaLabel={tr("game_hub_overview", undefined, "Game tabs")}
-        className="mb-6"
-      />
-
-      {activeTab === "overview" && (
-        // One column on a phone; on a wide window the console side (its rows, what the
-        // connected PS5 has, its drives) beside this computer's side (copies, builds, traces).
-        <div className="mb-4 grid gap-4 xl:grid-cols-2 xl:items-start">
-          <div className="xl:col-span-2 empty:hidden">
-            <LaunchRiskNotice copies={gv.view?.copies ?? []} />
-          </div>
-          <div className="xl:col-span-2 empty:hidden">
-            <NextStep
-              view={gv.view}
-              connectedHost={connectedHost}
-              consoleName={names[connectedHost] ?? connectedHost}
-              consoles={profiles.length}
-              onSend={() => {
-                setSendPick(null);
-                setSendHost(connectedHost || null);
-              }}
-            />
-          </div>
-          <div className="grid min-w-0 gap-4">
-            <ConsolesCard
-              titleId={game.titleId}
-              consoles={profiles.map((p) => ({
-                host: hostOf(p.host),
-                name: p.name || hostOf(p.host),
-              }))}
-              connected={connectedHost}
-              view={gv.view}
-              refresh={gv.refresh}
-              onPlay={() => void handleLaunch()}
-              onPlayStream={canStream ? handlePlayStream : undefined}
-              playAbove={mainPlay}
-              launching={launching}
-              running={running}
-              onStop={() => void handleStop()}
-              stopping={stopping}
-              sendHost={sendHost}
-              sendPick={sendPick}
-              setSendHost={(h) => {
-                setSendPick(null);
-                setSendHost(h);
-              }}
-              playBlocked={playBlocked}
-            />
-            {connectedHost && title_id && (
-              <SectionErrorBoundary logName="restore card" resetKey={`${connectedHost}/${title_id}`}>
-                <RestoreHomeScreenCard
-                  host={connectedHost}
-                  titleId={title_id.toUpperCase()}
-                  name={game?.name ?? title_id}
-                  reply={restore.reply}
-                  onChanged={() => {
-                    restore.refresh();
-                    onConsoleChanged();
-                  }}
-                />
-              </SectionErrorBoundary>
-            )}
-            {connectedHost && installedHere && (
-              <OnThisPs5Card
-                host={connectedHost}
-                consoleName={names[connectedHost] ?? connectedHost}
-                title={installedHere}
-                allTitles={installedTitles}
-                running={running}
-                openBackport={handedBackport}
-                onLaunch={() => void handleLaunch()}
-                onChanged={onConsoleChanged}
-              />
-            )}
-            {connectedHost && title_id && (installedHere || notOnHomeScreen || connectedEntry?.installed) && (
-              <SectionErrorBoundary logName="doctor card" resetKey={`${connectedHost}/${title_id}`}>
-                <GameDoctorCard
-                  key={`${connectedHost}/${title_id}`}
-                  host={connectedHost}
-                  titleId={title_id.toUpperCase()}
-                  name={game?.name ?? title_id}
-                />
-              </SectionErrorBoundary>
-            )}
-            {connectedHost && title_id && /^PPSA\d{5}$/i.test(title_id) && (installedHere || connectedEntry?.installed) && (
-              <SectionErrorBoundary logName="trophies card" resetKey={`${connectedHost}/${title_id}`}>
-                <TrophiesCard key={`${connectedHost}/${title_id}`} host={connectedHost} titleId={title_id.toUpperCase()} />
-              </SectionErrorBoundary>
-            )}
-            {connectedHost && (
-              <Ps5DrivesCard host={connectedHost} titleId={game.titleId} onChanged={onConsoleChanged} />
-            )}
-          </div>
-          <div className="grid min-w-0 gap-4">
-            <DrivesCard
-              view={gv.view}
-              connectedHost={connectedHost}
-              onSend={(path) => {
-                setSendPick(path);
-                setSendHost(connectedHost || null);
-              }}
-              onChanged={() => void gv.reload()}
-            />
-            <ConvertBuildsCard view={gv.view} connectedHost={connectedHost} />
-            {/* Measuring needs the game as a folder on the connected console (an image is
-                read-only, and the journal is written into the game's folder). */}
-            {(() => {
-              const folder =
+      </div>
+      <div className="app-page md:pt-[calc(var(--under-row,0px)_+_1rem)]!">
+        {launcher.dialogs}
+        {sharing && (
+          <SharePanel
+            target={{
+              titleId: game.titleId,
+              title: game.name,
+              host: connectedHost || null,
+              consolePath:
                 connectedEntry?.installed && connectedEntry.registered_from
                   ? connectedEntry.registered_from
-                  : game.source === "installed" && game.path
+                  : game.source !== "collection" && game.path
                     ? game.path
-                    : null;
-              const isFolder =
-                !!folder &&
-                /^\//.test(folder) &&
-                !/\.(exfat|ffpkg|ffpfs|ffpfsc)$/i.test(folder);
-              return (
-                <TraceCard
-                  titleId={game.titleId}
-                  host={connectedHost && isFolder ? connectedHost : null}
-                  gamePath={isFolder ? folder : null}
-                  consoleName={names[connectedHost] ?? connectedHost}
-                  running={running}
-                />
-              );
-            })()}
-          </div>
-        </div>
-      )}
-
-      {/* The other tabs are about the connected console: say which, and when it lacks the game. */}
-      {activeTab !== "overview" &&
-        activeTab !== "updates" &&
-        activeTab !== "addons" &&
-        connectedHost && (
-          <div
-            className="mb-3 text-xs text-[var(--color-muted)]"
-            data-testid="game-tab-console"
+                    : null,
+              copies: gv.view?.copies ?? [],
+            }}
+            onClose={() => setSharing(false)}
+          />
+        )}
+        <div className="mb-2">
+          <button
+            type="button"
+            data-testid="game-back"
+            onClick={goBack}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full pe-3 text-sm font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]"
           >
-            {connectedEntry && !connectedEntry.installed
-              ? tr(
-                  "game_tab_not_on",
-                  { name: names[connectedHost] ?? connectedHost },
-                  "Not on {name}",
-                )
-              : tr(
-                  "game_tab_on",
-                  { name: names[connectedHost] ?? connectedHost },
-                  "On {name}",
+            <ArrowLeft size={15} className="rtl:rotate-180" />
+            {tr("game_hub_back_games", undefined, "Back")}
+          </button>
+        </div>
+        <header className="mb-4">
+          <div className="grid grid-cols-[minmax(0,30%)_minmax(0,1fr)] items-center gap-x-4 gap-y-2 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-x-6">
+            <CoverFrame
+              className="row-span-2 w-full border-0! bg-transparent! p-0! sm:row-span-3"
+              overlay={
+                gv.view?.platform ? (
+                  <span className="absolute start-2 bottom-2">
+                    <PlatformTag platform={gv.view.platform} />
+                  </span>
+                ) : null
+              }
+            >
+              {collectionCover ? (
+                // The Collection's cover, with the same fallbacks as its cards (the IPC when the
+                // window's own load is refused, then the initials): never a broken image.
+                <CollectionCover className="h-full" game={collectionCover} />
+              ) : (
+                <GameIcon
+                  host={host ?? ""}
+                  titleId={game.titleId}
+                  gamePath={game.path}
+                  alt={game.name}
+                  size={120}
+                  rounded=""
+                  fill
+                />
+              )}
+            </CoverFrame>
+
+            <div className="contents">
+              <h1 className="text-[1.75rem] leading-[1.1] font-bold tracking-[-0.035em] [overflow-wrap:anywhere] sm:text-[2.5rem]">
+                {game.name}
+              </h1>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <FactChip mono>{game.titleId}</FactChip>
+                {game.size > 0 && <FactChip>{formatBytes(game.size)}</FactChip>}
+                {running && (
+                  <FactChip
+                    tone="good"
+                    icon={
+                      <CircleDot
+                        size={12}
+                        className="animate-pulse"
+                        aria-hidden
+                      />
+                    }
+                  >
+                    {tr("installed_badge_playing", undefined, "Playing")}
+                  </FactChip>
                 )}
+              </div>
+              {/* What most people open this page for, first. Not when it can't start here now: the
+                  console's row below says why, and what to do. */}
+              <div className="col-span-full flex flex-wrap items-center gap-2 sm:col-span-1">
+                {mainPlay && (
+                  <div className="contents">
+                    <Button
+                      size="lg"
+                      variant="primary"
+                      leftIcon={
+                        launching ? <Spinner size={16} /> : mainPlay === "stream" ? <MonitorPlay size={17} /> : <Play size={16} />
+                      }
+                      disabled={launching}
+                      onClick={mainPlay === "stream" ? handlePlayStream : () => void handleLaunch()}
+                      data-testid={mainPlay === "stream" ? "game-play-stream" : "game-launch"}
+                    >
+                      {launching
+                        ? tr("game_hub_launching", undefined, "Starting…")
+                        : mainPlay === "stream"
+                          ? tr("game_play_here", undefined, "Play")
+                          : tr("game_launch_on_ps5", undefined, "Launch on PS5")}
+                    </Button>
+                    {profiles.length > 1 && (
+                      <span className="text-sm text-[var(--color-muted)]">{names[connectedHost] ?? connectedHost}</span>
+                    )}
+                  </div>
+                )}
+                {/* Captures are filed by date, not by game, so this opens all of them. */}
+                <button
+                  type="button"
+                  onClick={() => navigate("/captures")}
+                  title={tr("captures", undefined, "Screenshots & clips")}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-[var(--color-surface-raised)] px-3 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface)]"
+                >
+                  <ImageIcon size={16} aria-hidden />
+                  <span className="max-sm:sr-only">{tr("captures", undefined, "Screenshots & clips")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSharing(true)}
+                  data-testid="game-share"
+                  title={tr("share_button", undefined, "Share")}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-[var(--color-surface-raised)] px-3 text-xs font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface)]"
+                >
+                  <Share2 size={16} aria-hidden />
+                  <span className="max-sm:sr-only">{tr("share_button", undefined, "Share")}</span>
+                </button>
+              </div>
+              <div className="col-span-full min-w-0">
+                <PlayedLine
+                  seconds={playSeconds}
+                  lastSeenMs={lastSeenMs}
+                  consoleSeconds={consolePlay?.get(game.titleId)}
+                />
+                {gv.view &&
+                  (gv.view.consoles.length > 0 || gv.view.copies.length > 0) && (
+                    <p
+                      className="mt-1 text-xs text-[var(--color-muted)]"
+                      data-testid="game-summary"
+                    >
+                      {summaryLine(
+                        rosterOnly(gv.view, Object.keys(names)),
+                        names,
+                        tr,
+                      )}
+                    </p>
+                  )}
+                {game.path && (
+                  <p
+                    className="mt-2 truncate font-mono text-xs text-[var(--color-muted)]"
+                    title={game.path}
+                    data-testid="game-path"
+                  >
+                    {game.path}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Tabs */}
+        <Tabs
+          tabs={tabs}
+          value={activeTab}
+          onChange={(id) => setSearchParams({ tab: id })}
+          variant="underline"
+          ariaLabel={tr("game_hub_overview", undefined, "Game tabs")}
+          className="mb-3 flex-nowrap! overflow-x-auto py-1 [&>button]:shrink-0"
+        />
+
+        {activeTab === "overview" && (
+          // One column on a phone; on a wide window the console side (its rows, what the
+          // connected PS5 has, its drives) beside this computer's side (copies, builds, traces).
+          <div className="mb-4 grid gap-4 xl:grid-cols-2 xl:items-start">
+            <div className="xl:col-span-2 empty:hidden">
+              <LaunchRiskNotice copies={gv.view?.copies ?? []} />
+            </div>
+            <div className="xl:col-span-2 empty:hidden">
+              <NextStep
+                view={gv.view}
+                connectedHost={connectedHost}
+                consoleName={names[connectedHost] ?? connectedHost}
+                consoles={profiles.length}
+                onSend={() => {
+                  setSendPick(null);
+                  setSendHost(connectedHost || null);
+                }}
+              />
+            </div>
+            <div className="grid min-w-0 gap-4">
+              <ConsolesCard
+                titleId={game.titleId}
+                consoles={profiles.map((p) => ({
+                  host: hostOf(p.host),
+                  name: p.name || hostOf(p.host),
+                }))}
+                connected={connectedHost}
+                view={gv.view}
+                refresh={gv.refresh}
+                onPlay={() => void handleLaunch()}
+                onPlayStream={canStream ? handlePlayStream : undefined}
+                playAbove={mainPlay}
+                launching={launching}
+                running={running}
+                onStop={() => void handleStop()}
+                stopping={stopping}
+                sendHost={sendHost}
+                sendPick={sendPick}
+                setSendHost={(h) => {
+                  setSendPick(null);
+                  setSendHost(h);
+                }}
+                playBlocked={playBlocked}
+              />
+              {connectedHost && title_id && (
+                <SectionErrorBoundary logName="restore card" resetKey={`${connectedHost}/${title_id}`}>
+                  <RestoreHomeScreenCard
+                    host={connectedHost}
+                    titleId={title_id.toUpperCase()}
+                    name={game?.name ?? title_id}
+                    reply={restore.reply}
+                    onChanged={() => {
+                      restore.refresh();
+                      onConsoleChanged();
+                    }}
+                  />
+                </SectionErrorBoundary>
+              )}
+              {connectedHost && installedHere && (
+                <OnThisPs5Card
+                  host={connectedHost}
+                  consoleName={names[connectedHost] ?? connectedHost}
+                  title={installedHere}
+                  allTitles={installedTitles}
+                  running={running}
+                  openBackport={handedBackport}
+                  onLaunch={() => void handleLaunch()}
+                  onChanged={onConsoleChanged}
+                />
+              )}
+              {connectedHost && title_id && (installedHere || notOnHomeScreen || connectedEntry?.installed) && (
+                <SectionErrorBoundary logName="doctor card" resetKey={`${connectedHost}/${title_id}`}>
+                  <GameDoctorCard
+                    key={`${connectedHost}/${title_id}`}
+                    host={connectedHost}
+                    titleId={title_id.toUpperCase()}
+                    name={game?.name ?? title_id}
+                  />
+                </SectionErrorBoundary>
+              )}
+              {connectedHost && title_id && /^PPSA\d{5}$/i.test(title_id) && (installedHere || connectedEntry?.installed) && (
+                <SectionErrorBoundary logName="trophies card" resetKey={`${connectedHost}/${title_id}`}>
+                  <TrophiesCard key={`${connectedHost}/${title_id}`} host={connectedHost} titleId={title_id.toUpperCase()} />
+                </SectionErrorBoundary>
+              )}
+              {connectedHost && (
+                <Ps5DrivesCard host={connectedHost} titleId={game.titleId} onChanged={onConsoleChanged} />
+              )}
+            </div>
+            <div className="grid min-w-0 gap-4">
+              <DrivesCard
+                view={gv.view}
+                connectedHost={connectedHost}
+                onSend={(path) => {
+                  setSendPick(path);
+                  setSendHost(connectedHost || null);
+                }}
+                onChanged={() => void gv.reload()}
+              />
+              <ConvertBuildsCard view={gv.view} connectedHost={connectedHost} />
+              {/* Measuring needs the game as a folder on the connected console (an image is
+                  read-only, and the journal is written into the game's folder). */}
+              {(() => {
+                const folder =
+                  connectedEntry?.installed && connectedEntry.registered_from
+                    ? connectedEntry.registered_from
+                    : game.source === "installed" && game.path
+                      ? game.path
+                      : null;
+                const isFolder =
+                  !!folder &&
+                  /^\//.test(folder) &&
+                  !/\.(exfat|ffpkg|ffpfs|ffpfsc)$/i.test(folder);
+                return (
+                  <TraceCard
+                    titleId={game.titleId}
+                    host={connectedHost && isFolder ? connectedHost : null}
+                    gamePath={isFolder ? folder : null}
+                    consoleName={names[connectedHost] ?? connectedHost}
+                    running={running}
+                  />
+                );
+              })()}
+            </div>
           </div>
         )}
 
-      {/* Tab content */}
-      <GameTabContent
-        view={gv.view}
-        game={game}
-        host={host}
-        tab={activeTab}
-        refreshView={() => {
-          if (host?.trim()) void gv.refresh(host).catch(() => {});
-        }}
-      />
-    </div>
+        {/* The other tabs are about the connected console: say which, and when it lacks the game. */}
+        {activeTab !== "overview" &&
+          activeTab !== "updates" &&
+          activeTab !== "addons" &&
+          connectedHost && (
+            <div
+              className="mb-3 text-xs text-[var(--color-muted)]"
+              data-testid="game-tab-console"
+            >
+              {connectedEntry && !connectedEntry.installed
+                ? tr(
+                    "game_tab_not_on",
+                    { name: names[connectedHost] ?? connectedHost },
+                    "Not on {name}",
+                  )
+                : tr(
+                    "game_tab_on",
+                    { name: names[connectedHost] ?? connectedHost },
+                    "On {name}",
+                  )}
+            </div>
+          )}
+
+        {/* Tab content */}
+        <GameTabContent
+          view={gv.view}
+          game={game}
+          host={host}
+          tab={activeTab}
+          refreshView={() => {
+            if (host?.trim()) void gv.refresh(host).catch(() => {});
+          }}
+        />
+      </div>
+    </GameStage>
   );
 }
 
@@ -765,7 +781,7 @@ function FactChip({
 }) {
   return (
     <span
-      className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--glass-edge)] bg-[var(--color-surface-raised)] px-3 text-xs font-medium shadow-[var(--edge-highlight)] ${
+      className={`inline-flex items-center gap-1.5 text-xs font-medium ${
         mono ? "font-mono" : ""
       } ${tone === "good" ? "text-[var(--color-good)]" : "text-[var(--color-text)]"}`}
     >

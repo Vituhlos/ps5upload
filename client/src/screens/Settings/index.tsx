@@ -1,6 +1,7 @@
+import { RelatedScreens } from "../../components/RelatedScreens";
 import { MarkdownView } from "../../components/MarkdownView";
 import { MinionDefaults } from "./MinionSettings";
-import { GroupHeading, Section } from "./SettingsLayout";
+import { GroupHeading, Section, SettingsGrid } from "./SettingsLayout";
 import { Ps5SettingsTab } from "./Ps5Settings";
 import { settingsTabOf } from "./settingsTabs";
 import { useSearchParams } from "react-router";
@@ -10,7 +11,6 @@ import { writeClipboard } from "../../lib/clipboard";
 import { EMPTY_CORPUS, deleteFakelibSet, loadFakelibCorpus, type FakelibCorpus } from "../../state/fakelibCorpus";
 import { LibrarySourcePicker } from "../Backport/LibrarySourcePicker";
 import {
-  Settings as SettingsIcon,
   AppWindow,
   Gamepad2,
   Moon as SleepIcon,
@@ -576,13 +576,13 @@ export default function SettingsScreen() {
   return (
     <div className="app-page">
       <PageHeader
-        icon={SettingsIcon}
         title={tr("settings", undefined, "Settings")}
-        description={tr(
+        right={<RelatedScreens of="/settings" all className="flex-nowrap! overflow-x-auto [&>li]:shrink-0" />}
+        description={<span className="sr-only">{tr(
           "settings_description_v2",
           undefined,
           "App: this device and choices for every console. This PS5: one console's own settings.",
-        )}
+        )}</span>}
       />
       {/* An update waiting for this app, on both tabs: the quiet place for it (lib/updateNotice). */}
       {isTauriEnv() ? <UpdateToast /> : <WebUpdateToast />}
@@ -666,35 +666,10 @@ function AppSettingsTab() {
 
   return (
     <>
-      {/* Two columns at md and above, and cards STRETCH to their row.
-          This was three columns at xl with `items-start`, which is what made
-          the page look ragged: every card shrank to its own content, so a
-          rigid grid filled with wildly different heights left holes under the
-          short ones, and eight `full` sections cutting across made it worse.
-          Two columns keeps each card wide enough that the height spread is
-          small, and stretching aligns the rows. The max-width stops the page
-          sprawling edge-to-edge on a wide monitor, where 3 narrow columns of
-          unrelated settings were hardest to scan. */}
-      <div className="grid w-full gap-4 md:grid-cols-2" data-testid="settings-app">
+      <SettingsGrid testId="settings-app">
         <GroupHeading>
           {tr("settings_group_general", undefined, "General")}
         </GroupHeading>
-
-        {/* Minion on one console is in This PS5; what happens on consoles added later is here. */}
-        <Section title={tr("cw_settings_app_name", undefined, "PS5Upload Minion")}>
-          <MinionDefaults />
-        </Section>
-
-        <Section title={tr("language", undefined, "Language")}>
-          <Select
-            value={lang}
-            onChange={(e) => setLang(e.target.value as LanguageCode)}
-            options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))}
-            block={false}
-            className="flex-1"
-            aria-label={tr("language", undefined, "Language")}
-          />
-        </Section>
 
         <Section
           title={tr("settings_section_appearance", undefined, "Appearance")}
@@ -708,10 +683,26 @@ function AppSettingsTab() {
           <TextSizePicker />
         </Section>
 
+        <Section title={tr("language", undefined, "Language")}>
+          <Select
+            value={lang}
+            onChange={(e) => setLang(e.target.value as LanguageCode)}
+            options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))}
+            block={false}
+            className="flex-1"
+            aria-label={tr("language", undefined, "Language")}
+          />
+        </Section>
+
         <ConsoleSwitchSetting />
 
         <Section title={tr("tv_mode", undefined, "TV mode")}>
           <TvModeSetting />
+        </Section>
+
+        {/* Minion on one console is in This PS5; what happens on consoles added later is here. */}
+        <Section title={tr("cw_settings_app_name", undefined, "PS5Upload Minion")} full>
+          <MinionDefaults />
         </Section>
 
         {/* Mobile wording: the keep-awake store drives a screen wake
@@ -1127,7 +1118,7 @@ function AppSettingsTab() {
             </Section>
           </>
         )}
-      </div>
+      </SettingsGrid>
     </>
   );
 }
@@ -1523,38 +1514,33 @@ function ThemePicker() {
     },
   ];
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
+    <div className="grid grid-cols-2 gap-2">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => setTheme(o.value)}
           aria-pressed={theme === o.value}
-          className={`flex w-full items-start gap-2 rounded-[var(--radius-card)] border p-3 text-start transition-colors ${
+          title={o.description}
+          className={`flex min-w-0 items-center gap-2 rounded-xl p-2 text-start text-sm font-medium transition-colors ${
             theme === o.value
-              ? "border-[var(--glass-edge)] bg-[var(--color-pill)] shadow-[var(--edge-highlight),var(--shadow-1)]"
-              : "border-[var(--color-border-strong)] hover:bg-[var(--color-surface)]"
+              ? "bg-[var(--color-accent-soft)] ring-1 ring-[var(--color-accent)]"
+              : "bg-[var(--color-surface)] hover:bg-[var(--color-float)]"
           }`}
         >
-          <span className="icon-disc !h-7 !w-7" aria-hidden>{o.icon}</span>
-          <span className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-sm font-medium">
-              {o.label}
-              <span
-                className="inline-flex overflow-hidden rounded-full border border-[var(--color-border-strong)]"
-                aria-hidden
-              >
-                {o.swatch.map((c, i) => (
-                  <span key={i} className="h-3 w-3" style={{ background: c }} />
-                ))}
-              </span>
-            </div>
-            <div className="text-xs text-[var(--color-muted)]">
-              {o.description}
-            </div>
+          <span
+            className="grid size-8 shrink-0 place-items-center rounded-lg border border-[var(--color-border)]"
+            style={{ background: `linear-gradient(135deg, ${o.swatch[0]} 50%, ${o.swatch[1]} 50%)`, color: o.swatch[2] }}
+            aria-hidden
+          >
+            {o.icon}
+          </span>
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+            {o.label}
+            <span className="sr-only"> {o.description}</span>
           </span>
           {theme === o.value && (
-            <CheckCircle2 size={14} className="shrink-0 text-[var(--color-accent-bright)]" />
+            <CheckCircle2 size={14} aria-hidden className="shrink-0 text-[var(--color-accent-bright)]" />
           )}
         </button>
       ))}

@@ -524,18 +524,12 @@ export default function HardwareScreen() {
   return (
     <div className="app-page">
       <PageHeader
-        icon={Cpu}
         title={tr("hardware_title", undefined, "Hardware")}
         loading={loading}
-        description={tr(
-          "hardware_description_v2",
-          undefined,
-          "System info, uptime and storage auto-refresh every 5 seconds while the helper is connected. Live temperatures and CPU clock are read on demand — click Read sensors. Retail firmware doesn't expose every reading (CPU usage, for one); those show as a dash.",
-        )}
         right={
           <div className="flex items-center gap-2">
             <Button
-              variant="secondary"
+              variant="primary"
               size="sm"
               leftIcon={
                 sensorLoading ? (
@@ -563,6 +557,15 @@ export default function HardwareScreen() {
           </div>
         }
       />
+
+      <details className="-mt-3 mb-3 max-w-prose text-xs text-[var(--color-muted)]">
+        <summary className="cursor-pointer py-1">{tr("library_details", "Details")}</summary>
+        {tr(
+          "hardware_description_v2",
+          undefined,
+          "System info, uptime and storage auto-refresh every 5 seconds while the helper is connected. Live temperatures and CPU clock are read on demand — click Read sensors. Retail firmware doesn't expose every reading (CPU usage, for one); those show as a dash.",
+        )}
+      </details>
 
       {/* Only surface the error card when the payload IS up — otherwise
           the ConnectionGate below already explains the state. */}
@@ -594,13 +597,14 @@ export default function HardwareScreen() {
             or a list of interfaces, and grid rows stretched every short card to its tallest
             neighbour, leaving them hollow. Each column stacks at its own height; the order
             reads down a column, which is also the DOM and focus order. */}
-        <div className="gap-5 lg:columns-2 xl:columns-3 [&>*]:mb-5 [&>*]:break-inside-avoid [&>*:last-child]:mb-0">
+        <div className="gap-3 md:columns-2 xl:columns-3 [&>*]:mb-3 [&>*]:break-inside-avoid [&>*:last-child]:mb-0">
           <SensorCard
             icon={<Thermometer size={14} />}
             title={tr("hardware_temperatures", undefined, "Temperatures")}
           >
             <StatRow
               label={tr("hardware_label_cpu", "CPU")}
+              prominent={!!temps}
               value={formatTemp(temps?.cpu_temp ?? 0)}
               hint={
                 !temps
@@ -620,6 +624,7 @@ export default function HardwareScreen() {
             />
             <StatRow
               label={tr("hardware_label_soc", "SoC")}
+              prominent={!!temps}
               value={formatTemp(temps?.soc_temp ?? 0)}
               hint={
                 temps && temps.soc_temp === 0
@@ -633,6 +638,7 @@ export default function HardwareScreen() {
             />
             <StatRow
               label={tr("hardware_label_m2", "M.2 SSD")}
+              prominent={!!temps}
               value={formatTemp(temps?.m2_temp ?? 0)}
               hint={
                 temps && temps.m2_temp === 0
@@ -646,6 +652,8 @@ export default function HardwareScreen() {
             />
           </SensorCard>
 
+          {storage && <ConsoleStorageCard storage={storage} m2={m2PartitionRow(drives?.storage)} />}
+
           <SensorCard
             icon={<Activity size={14} />}
             title={tr("hardware_performance", undefined, "Performance")}
@@ -653,7 +661,7 @@ export default function HardwareScreen() {
             <StatRow
               label={tr("hw_gpu_clock", undefined, "GPU clock")}
               value={formatFreq(temps?.soc_clock_mhz ?? 0)}
-              hint={clockHint(
+              hint={temps ? clockHint(
                 tr,
                 temps,
                 (temps?.soc_clock_mhz ?? 0) > 0,
@@ -662,18 +670,18 @@ export default function HardwareScreen() {
                   undefined,
                   "SMU graphics clock, read on request",
                 ),
-              )}
+              ) : undefined}
             />
             <StatRow
               label={tr("hw_cpu_measured", undefined, "CPU clock (measured)")}
               value={formatFreqRange(cpuRanges.measured[0], cpuRanges.measured[1])}
-              hint={measuredHint(tr, temps, cpuRanges.measured[1] > 0)}
+              hint={temps ? measuredHint(tr, temps, cpuRanges.measured[1] > 0) : undefined}
               tooltip={coreClockTooltip(tr, temps?.cpu_core_mhz, temps?.cpu_core_measured_mhz)}
             />
             <StatRow
               label={tr("hw_cpu_target", undefined, "CPU target clock")}
               value={formatFreqRange(cpuRanges.target[0], cpuRanges.target[1])}
-              hint={clockHint(
+              hint={temps ? clockHint(
                 tr,
                 temps,
                 cpuRanges.target[1] > 0,
@@ -682,7 +690,7 @@ export default function HardwareScreen() {
                   undefined,
                   "The power controller's level; the cores can run below it",
                 ),
-              )}
+              ) : undefined}
               tooltip={coreClockTooltip(tr, temps?.cpu_core_mhz, temps?.cpu_core_measured_mhz)}
             />
             <StatRow
@@ -702,13 +710,7 @@ export default function HardwareScreen() {
               label={tr("hw_cpu_usage", undefined, "CPU usage")}
               value={formatPct(temps?.cpu_usage_pct ?? -1)}
               hint={
-                !temps
-                  ? tr(
-                      "hw_sensor_on_demand",
-                      undefined,
-                      "Click Read sensors for a live reading",
-                    )
-                  : temps.cpu_usage_pct < 0
+                temps && temps.cpu_usage_pct < 0
                     ? tr(
                         "hw_cpu_usage_retail",
                         undefined,
@@ -742,6 +744,7 @@ export default function HardwareScreen() {
                 undefined,
                 "Running since boot",
               )}
+              prominent
               value={formatUptime(power?.operating_time_sec ?? 0)}
             />
             {/* System load avg comes from the SDK's getloadavg (added
@@ -831,8 +834,6 @@ export default function HardwareScreen() {
               Prefixed key — see the note on FanThresholdCard below. */}
           <FwSpoofCard key={`fwspoof-${host ?? ""}`} host={host ?? ""} payloadUp={payloadStatus === "up"} />
 
-          {storage && <ConsoleStorageCard storage={storage} m2={m2PartitionRow(drives?.storage)} />}
-
           {/* Drive sensors — USB / extended storage temperatures and
               capacity via SCSI LOG SENSE. Read on demand alongside temps
               (same "Read sensors" click); shows nothing until then. The
@@ -905,7 +906,7 @@ export default function HardwareScreen() {
       <p className="mt-6 text-sm text-[var(--color-muted)]">
         <Link
           to="/tasks?tab=logs&log=kernel"
-          className="inline-flex items-center gap-1 text-[var(--color-accent)] hover:underline"
+          className="inline-flex min-h-11 items-center gap-1 text-[var(--color-accent)] hover:underline"
         >
           <ScrollText size={13} />
           {tr("hw_kernel_log_link", undefined, "PS5 system log (kernel): open Logs → Kernel")}
@@ -943,13 +944,17 @@ export function ConsoleStorageCard({
               <PartitionBlock part={m2} />
             </div>
           )}
-          <p className="mt-2 text-xs leading-snug text-[var(--color-muted)]" data-testid="hw-storage-note">
+          {rows.totalBytes > 0 && (
+            <ProgressBar size="md" value={rows.usedBytes / rows.totalBytes} label={tr("hw_storage_used", undefined, "Used")} />
+          )}
+          <details className="mt-2 text-xs leading-snug text-[var(--color-muted)]" data-testid="hw-storage-note">
+            <summary className="cursor-pointer py-1">{tr("library_details", "Details")}</summary>
           {tr(
             "hw_storage_note",
             undefined,
             "As the drive's filesystem counts it. The PS5's own Storage screen can show less free space: it holds more back for the system.",
           )}
-          </p>
+          </details>
         </>
       }
     >
@@ -962,7 +967,7 @@ export function ConsoleStorageCard({
           hint={tr("hw_storage_held_back_hint", undefined, "Counted in Used. Not free space.")}
         />
       )}
-      <StatRow label={tr("hw_storage_free", undefined, "Free")} value={formatSize(rows.freeBytes)} />
+      <StatRow prominent label={tr("hw_storage_free", undefined, "Free")} value={formatSize(rows.freeBytes)} />
     </SensorCard>
   );
 }
@@ -1068,8 +1073,8 @@ function SensorCard({
   footer?: React.ReactNode;
 }) {
   return (
-    <section className="surface-panel min-w-0 p-5 sm:p-6">
-      <header className="mb-3 flex items-center gap-2.5 text-sm font-semibold">
+    <section className="surface-panel min-w-0 p-4">
+      <header className="mb-2 flex items-center gap-2 text-sm font-semibold">
         <span className="icon-disc" aria-hidden>
           {icon}
         </span>
@@ -1086,12 +1091,14 @@ function StatRow({
   value,
   hint,
   tooltip,
+  prominent,
 }: {
   label: string;
   value: string;
   hint?: string;
   /** Hover text for the value; the hint when not given. */
   tooltip?: string;
+  prominent?: boolean;
 }) {
   // One metric row: label left, value right, the hint (if any) under the
   // value in small muted type rather than squeezed in beside it.
@@ -1101,7 +1108,7 @@ function StatRow({
     <div className="metric-row min-w-0 py-2" style={{ alignItems: "baseline" }}>
       <dt className="min-w-0 text-[var(--color-muted)]">{label}</dt>
       <dd className="min-w-0 max-w-[65%] shrink-0 text-end" title={tooltip ?? hint}>
-        <div className="whitespace-nowrap font-mono tabular-nums">{value}</div>
+        <div className={prominent ? "text-xl font-semibold tracking-tight tabular-nums" : "font-mono tabular-nums [overflow-wrap:anywhere]"}>{value}</div>
         {hint && (
           <div className="mt-0.5 text-xs leading-snug text-[var(--color-muted)]">
             {hint}
@@ -1275,7 +1282,7 @@ export function FanThresholdCard({
   );
 
   return (
-    <section className="surface-panel min-w-0 p-5 sm:p-6">
+    <section className="surface-panel min-w-0 p-4">
       {confirmDialog}
       <header className="mb-4 flex items-center gap-2.5 text-sm font-semibold text-[var(--color-text)]">
         <span className="icon-disc" aria-hidden><Fan size={14} /></span>
@@ -1287,7 +1294,7 @@ export function FanThresholdCard({
         )}
       </header>
 
-      <div className="mb-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+      <div className="mb-3 grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-2">
         {fanPresetsFor(stockC).map((c) => {
           const active = (lastSetC ?? (pinnedC > 0 ? pinnedC : null)) === c;
           return (
@@ -1668,7 +1675,7 @@ function SystemTimeCard({
   const outcome = lastResult ? classifySyncResult(lastResult) : null;
 
   return (
-    <section className="surface-panel min-w-0 p-5 sm:p-6">
+    <section className="surface-panel min-w-0 p-4">
       <header className="mb-4 flex items-center gap-2.5 text-sm font-semibold text-[var(--color-text)]">
         <span className="icon-disc" aria-hidden><CalendarClock size={14} /></span>
         <span>{tr("hardware_systime_title", "System time")}</span>
@@ -1949,7 +1956,7 @@ function SmpMetaCard({
     : tr("smp_meta_never_run", "never");
 
   return (
-    <section className="surface-panel min-w-0 p-5 sm:p-6">
+    <section className="surface-panel min-w-0 p-4">
       <header className="mb-4 flex items-center gap-2.5 text-sm font-semibold text-[var(--color-text)]">
         <span className="icon-disc" aria-hidden><ImageIcon size={14} /></span>
         <span className="font-semibold">

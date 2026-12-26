@@ -698,7 +698,7 @@ export function MeshDriveSection() {
       )}
       right={
         data?.supported ? (
-          <Button variant="secondary" leftIcon={<Plus size={16} />} onClick={() => setCreating(true)}>
+          <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => setCreating(true)}>
             {tr("drive_create", undefined, "New Mesh Drive")}
           </Button>
         ) : undefined
@@ -755,19 +755,15 @@ export function MeshDriveSection() {
         </Callout>
       )}
       {data?.supported && data.drives.length === 0 && (
-        <div className="rounded-[var(--radius-card)] border border-dashed border-[var(--color-border)] p-6 text-center">
-          <FolderSync size={32} className="mx-auto mb-2 text-[var(--color-accent-bright)]" aria-hidden />
-          <p className="font-medium">{tr("drive_empty_title", undefined, "No Mesh Drive on this console yet")}</p>
-          <p className="mx-auto mt-1 max-w-md text-sm text-[var(--color-muted)]">
+        <div className="text-xs text-[var(--color-muted)]">
+          <p>{tr("drive_empty_title", undefined, "No Mesh Drive on this console yet")}</p>
+          <p className="mt-1 max-w-prose">
             {tr(
               "drive_empty_body",
               undefined,
               "Make one: give it a name, a home folder on this console, and a folder on this device. Your other devices then join it with a folder of their own.",
             )}
           </p>
-          <Button className="mt-3" variant="primary" leftIcon={<Plus size={16} />} onClick={() => setCreating(true)}>
-            {tr("drive_create", undefined, "New Mesh Drive")}
-          </Button>
         </div>
       )}
       {data?.supported &&

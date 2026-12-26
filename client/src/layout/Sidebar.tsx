@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { NavLink } from "react-router";
-import { ChevronDown, ChevronLeft, ChevronRight, EyeOff, LayoutGrid, Pin, PinOff } from "lucide-react";
+import { NavLink, useLocation } from "react-router";
+import { ChevronDown, ChevronRight, EyeOff, PanelLeft, Pin, PinOff } from "lucide-react";
 
 import { getAppVersion } from "../lib/appVersion";
 import { safeGetItem, safeSetItem } from "../lib/safeStorage";
 import { useTr } from "../state/lang";
-import { useLogsStore } from "../state/logs";
 import { useSettingsDot } from "../state/updateNoticeRuntime";
 import { useNavSidebarStore } from "../state/navSidebar";
 import { isTauriEnv } from "../lib/tauriEnv";
@@ -13,21 +12,28 @@ import { useBetaFeaturesStore } from "../state/betaFeatures";
 import { AppLogo } from "../components/AppLogo";
 import { ConsoleSwitcher } from "./ConsoleSwitcher";
 import {
-  FIXED_NAV_ITEMS,
-  isFixedNav,
+  inSidebar,
   MAX_PINNED,
+  NAV_WITHIN,
   pinnedNavItems,
+  SIDEBAR_TOP,
+  sidebarFoot,
   sidebarGroups,
   type NavItem,
 } from "./navItems";
+import { hasMacTitleBar } from "../lib/macWindow";
 import { isMacOrLinuxDesktop, isWindows } from "../lib/platform";
 
-/** End padding of a row's link while its hover buttons show (one is 28 px, 8 px from the edge). */
+/** End padding of a row's link while its hover buttons show (one is 1.5rem, 0.25rem from the edge). */
 const ROOM_FOR_ONE =
-  "group-hover:pe-11 group-focus-within:pe-11 [@media(hover:none)]:group-has-[[aria-current=page]]:pe-11";
+  "group-hover:pe-8 group-focus-within:pe-8 [@media(hover:none)]:group-has-[[aria-current=page]]:pe-8";
 const ROOM_FOR_TWO =
-  "group-hover:pe-[4.75rem] group-focus-within:pe-[4.75rem] [@media(hover:none)]:group-has-[[aria-current=page]]:pe-[4.75rem]";
+  "group-hover:pe-[3.75rem] group-focus-within:pe-[3.75rem] [@media(hover:none)]:group-has-[[aria-current=page]]:pe-[3.75rem]";
 const COLLAPSED_KEY = "ps5upload.desktop-sidebar.collapsed.v1";
+
+/** A button in the sidebar's top strip. */
+const STRIP_BUTTON =
+  "flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-field)] text-[var(--color-muted)] hover:bg-[var(--color-surface-3)] hover:text-[var(--color-text)]";
 
 /**
  * Labeled desktop navigation. v5.1 replaced this with an icon-only rail, which
@@ -63,18 +69,17 @@ export default function Sidebar() {
       cancelled = true;
     };
   }, []);
-  const errorCount = useLogsStore((s) => s.errorCount);
   // An update waiting (not skipped), or a PS5 helper newer than this app (lib/updateNotice).
   const updateAvailable = useSettingsDot();
   // Subscribed, not read once: flipping the switch in Settings must add or
   // remove the row without a reload.
   const betaEnabled = useBetaFeaturesStore((s) => s.enabled);
-  // Every screen, in its sections, minus what the user hid — see `sidebarGroups`.
+  // The sidebar's screens, in its sections, minus what the user hid (see `sidebarGroups`).
   const hidden = useNavSidebarStore((s) => s.hidden);
   const pinned = useNavSidebarStore((s) => s.pinned);
-  // Home/Bug report hidden by an older version stay shown, and a pinned screen shows in
-  // Pinned: neither is counted.
-  const hiddenCount = hidden.filter((to) => !isFixedNav(to) && !pinned.includes(to)).length;
+  // Only what the sidebar would list counts: a screen it leaves out anyway (Shell, Clean Up) is
+  // not missing because it was hidden once, and a pinned one shows in Pinned.
+  const hiddenCount = hidden.filter((to) => inSidebar(to) && !pinned.includes(to)).length;
   const closedSections = useNavSidebarStore((s) => s.closedSections);
   const toggleHidden = useNavSidebarStore((s) => s.toggleHidden);
   const toggleSection = useNavSidebarStore((s) => s.toggleSection);
@@ -84,6 +89,14 @@ export default function Sidebar() {
     () => sidebarGroups(hidden, betaEnabled, !isTauriEnv(), isMacOrLinuxDesktop()),
     [hidden, betaEnabled],
   );
+  const foot = useMemo(
+    () => sidebarFoot(hidden, betaEnabled, !isTauriEnv(), isMacOrLinuxDesktop()),
+    [hidden, betaEnabled],
+  );
+  // A screen the sidebar leaves out shows as open on the one it belongs to.
+  const location = useLocation();
+  const within = NAV_WITHIN[location.pathname];
+  const macTitleBar = hasMacTitleBar();
   // The user's Pinned group: copies of screens, in pin order; not rendered while empty.
   const pinnedItems = useMemo(
     () => pinnedNavItems(pinned, betaEnabled, !isTauriEnv(), isMacOrLinuxDesktop()),
@@ -140,21 +153,19 @@ export default function Sidebar() {
   };
 
   /**
-   * One row. `fixed`: Home and Bug report, no buttons. `section`: a screen in its section, with
+   * One row. `fixed`: Home and Play, no buttons. `section`: a screen in its section, with
    * pin and hide buttons. `pinned`: its copy in the Pinned group, with unpin, draggable to
    * reorder (`index` is its place).
    */
   const renderItem = (item: NavItem, kind: "fixed" | "section" | "pinned", index = 0) => {
     const Icon = item.icon;
     const label = tr(item.key, undefined, item.fallback);
-    // App log errors: Logs is a tab of Activity & logs (/tasks).
-    const showErrors = item.to === "/tasks" && errorCount > 0;
     const showUpdate = item.to === "/settings" && updateAvailable;
     const hasButtons = kind !== "fixed" && !collapsed;
     const isPinned = pinned.includes(item.to);
     const draggable = kind === "pinned" && !collapsed && dragReorderWorks;
     const buttonClass =
-      "flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-float)] text-[var(--color-muted)] opacity-0 hover:text-[var(--color-text)] focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:group-has-[[aria-current=page]]:opacity-100 disabled:cursor-not-allowed disabled:hover:text-[var(--color-muted)]";
+      "flex h-6 w-6 items-center justify-center rounded-[var(--radius-field)] bg-[var(--color-float)] text-[var(--color-muted)] opacity-0 hover:text-[var(--color-text)] focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:group-has-[[aria-current=page]]:opacity-100 disabled:cursor-not-allowed disabled:hover:text-[var(--color-muted)]";
     const pinLabel = isPinned
       ? tr("nav_unpin_item", { name: label }, "Unpin {name}")
       : tr("nav_pin_item", { name: label }, "Pin {name}");
@@ -204,34 +215,23 @@ export default function Sidebar() {
           // Pills: the active one is a tinted row with an accent icon
           // (`.nav-pill` in index.css keys off aria-current).
           className={[
-            "nav-pill relative flex min-h-9 items-center rounded-[var(--radius-field)] text-[0.875rem] transition-[background-color,color,box-shadow]",
+            "nav-pill relative flex min-h-[1.75rem] items-center rounded-[var(--radius-field)] text-[0.8125rem] transition-[background-color,color,box-shadow] [@media(pointer:coarse)]:min-h-11",
             "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-accent)]",
-            collapsed ? "justify-center px-2" : "gap-3 px-4",
+            collapsed ? "justify-center px-2" : "gap-2.5 px-2.5",
             // While the row's buttons show, the name ends before them (a long one, "Hochladen &
             // installieren", ran under them).
             hasButtons ? (kind === "section" ? ROOM_FOR_TWO : ROOM_FOR_ONE) : "",
           ].join(" ")}
           data-testid="sidebar-link"
+          data-within={within === item.to && !shownPins.includes(location.pathname) ? "" : undefined}
         >
-          <Icon size={19} strokeWidth={1.7} className="nav-pill-icon shrink-0" />
+          <Icon size={17} strokeWidth={1.8} className="nav-pill-icon shrink-0" />
           {/* A long name (German, Russian) goes on in a second line instead of being cut. Two lines are
               no taller than the row, so it doesn't jump when its buttons appear beside the name. */}
-          {!collapsed && <span className="line-clamp-2 min-w-0 flex-1 leading-[1.15] break-words hyphens-auto">{label}</span>}
-          {showErrors && (
-            <span
-              className={
-                collapsed
-                  ? "absolute end-1 top-1 h-2 w-2 rounded-full bg-[var(--color-bad)]"
-                  : "rounded-full bg-[var(--color-bad)] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--color-accent-contrast)]"
-              }
-              aria-label={tr("logged_error_count", { count: errorCount }, "Logged errors: {count}")}
-            >
-              {!collapsed && (errorCount > 99 ? "99+" : errorCount)}
-            </span>
-          )}
+          {!collapsed && <span className="line-clamp-2 min-w-0 flex-1 leading-[1.07] break-words hyphens-auto">{label}</span>}
           {showUpdate && (
             <span
-              className="h-2 w-2 shrink-0 rounded-full bg-[var(--color-accent)]"
+              className={`h-2 w-2 shrink-0 rounded-full bg-[var(--color-accent)] ${collapsed ? "absolute end-1 top-1" : ""}`}
               aria-label={tr("update_available_short", undefined, "Update available")}
             />
           )}
@@ -242,7 +242,7 @@ export default function Sidebar() {
             through. From a focused link the arrow key toward the buttons reaches them (and the
             other arrow goes back); More has the same switches for every screen. */}
         {hasButtons && (
-          <span className="absolute end-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
+          <span className="absolute end-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
             <button
               type="button"
               tabIndex={-1}
@@ -260,7 +260,7 @@ export default function Sidebar() {
               title={pinDisabled ? tr("nav_pin_full", { max: MAX_PINNED }, "You can pin up to {max} screens") : pinLabel}
               className={buttonClass}
             >
-              {isPinned ? <PinOff size={14} aria-hidden /> : <Pin size={14} aria-hidden />}
+              {isPinned ? <PinOff size={13} aria-hidden /> : <Pin size={13} aria-hidden />}
             </button>
             {kind === "section" && (
               <button
@@ -276,7 +276,7 @@ export default function Sidebar() {
                 title={tr("nav_hide", undefined, "Hide from the sidebar")}
                 className={buttonClass}
               >
-                <EyeOff size={14} aria-hidden />
+                <EyeOff size={13} aria-hidden />
               </button>
             )}
           </span>
@@ -290,49 +290,37 @@ export default function Sidebar() {
       data-testid="desktop-sidebar"
       data-collapsed={collapsed ? "true" : "false"}
       className={`shell-sidebar hidden min-h-0 shrink-0 flex-col transition-[width] duration-200 md:flex ${
-        collapsed ? "w-[5rem]" : "w-[17rem]"
+        collapsed ? "w-[5rem]" : "w-[14.5rem]"
       }`}
     >
+      {/* The top strip, as tall as the row over the page. In the Mac app the window's own buttons
+          lie on it and it drags the window; elsewhere it names the app. */}
       <div
-        className={`flex h-[5.5rem] shrink-0 items-center ${
-          collapsed ? "justify-center px-2" : "gap-2 ps-6 pe-3"
-        }`}
+        data-tauri-drag-region={macTitleBar ? "" : undefined}
+        className={`flex h-[max(2.9rem,52px)] shrink-0 items-center ${collapsed ? "justify-center px-2" : "gap-2 ps-4 pe-2"}`}
       >
-        <NavLink
-          to="/home"
-          aria-label={tr("v5_tab_home", undefined, "Home")}
-          className={`flex min-w-0 items-center gap-3 rounded-full ${
-            collapsed ? "justify-center" : "flex-1"
-          }`}
-        >
-          <AppLogo size={collapsed ? 34 : 38} />
-          {!collapsed && (
-            <span className="min-w-0">
-              <span className="block truncate text-[1.25rem] leading-tight font-semibold tracking-[-0.02em]">
-                PS5Upload
-              </span>
-              {/* Deliberately NOT `uppercase` like the nav section headings:
-                  that would render "v5.4.19" as "V5.4.19". Tabular figures
-                  keep the digits from shifting when the version changes. */}
-              <span className="block truncate text-[0.6875rem] font-medium tabular-nums tracking-[0.01em] text-[var(--color-muted)]">
-                {appVersion ? `v${appVersion}` : "\u00a0"}
-              </span>
-            </span>
-          )}
-        </NavLink>
+        {!macTitleBar && (
+          <NavLink
+            to="/home"
+            aria-label={tr("v5_tab_home", undefined, "Home")}
+            title={appVersion ? `v${appVersion}` : undefined}
+            className={`flex min-w-0 items-center gap-2 rounded-[var(--radius-field)] ${collapsed ? "justify-center" : "flex-1"}`}
+          >
+            <AppLogo size={collapsed ? 28 : 22} />
+            {!collapsed && (
+              <span className="truncate text-[0.875rem] font-semibold tracking-[-0.01em]">PS5Upload</span>
+            )}
+          </NavLink>
+        )}
         {!collapsed && (
           <button
             type="button"
             onClick={toggleCollapsed}
-            aria-label={tr(
-              "sidebar_collapse",
-              undefined,
-              "Collapse navigation",
-            )}
+            aria-label={tr("sidebar_collapse", undefined, "Collapse navigation")}
             title={tr("sidebar_collapse", undefined, "Collapse navigation")}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--color-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]"
+            className={`ms-auto ${STRIP_BUTTON}`}
           >
-            <ChevronLeft size={18} aria-hidden className="rtl:rotate-180" />
+            <PanelLeft size={16} aria-hidden className="rtl:rotate-180" />
           </button>
         )}
       </div>
@@ -341,21 +329,21 @@ export default function Sidebar() {
 
       <nav
         aria-label={tr("v5_tab_primary_nav", undefined, "Primary")}
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-3 [overscroll-behavior:contain]"
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-2 pt-1.5 [overscroll-behavior:contain]"
       >
-        <ul className="space-y-1">{FIXED_NAV_ITEMS.map((item) => renderItem(item, "fixed"))}</ul>
-        {/* The user's pins, right under Home/Bug report. Not there at all until something is
+        <ul className="space-y-0.5">{SIDEBAR_TOP.map((item) => renderItem(item, "fixed"))}</ul>
+        {/* The user's pins, right under Home and Play. Not there at all until something is
             pinned: someone who never pins sees no change. */}
         {pinnedItems.length > 0 && (
-          <section data-testid="nav-pinned" className="mt-5">
+          <section data-testid="nav-pinned" className="mt-3">
             {collapsed ? (
-              <div aria-hidden className="mx-3 mb-3 border-t border-[var(--color-border)]" />
+              <div aria-hidden className="mx-3 mb-2 border-t border-[var(--color-border)]" />
             ) : (
-              <h2 className="px-2 pb-2 text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-[var(--color-muted)]">
+              <h2 className="px-2.5 pb-1 text-[0.6875rem] font-semibold text-[var(--color-muted)]">
                 {tr("nav_section_pinned", undefined, "Pinned")}
               </h2>
             )}
-            <ul className="space-y-1">{pinnedItems.map((item) => renderItem(item, "pinned", pinned.indexOf(item.to)))}</ul>
+            <ul className="space-y-0.5">{pinnedItems.map((item) => renderItem(item, "pinned", pinned.indexOf(item.to)))}</ul>
           </section>
         )}
         {/* A pinned screen is listed once, in Pinned: its section leaves it out (and a section
@@ -368,22 +356,22 @@ export default function Sidebar() {
           // The icon rail has no header to reopen a folded section from, so it shows them all.
           const open = collapsed || !closedSections.includes(group.section.key);
           return (
-            <section key={group.section.key} className="mt-5">
+            <section key={group.section.key} className="mt-3">
               {collapsed ? (
-                <div aria-hidden className="mx-3 mb-3 border-t border-[var(--color-border)]" />
+                <div aria-hidden className="mx-3 mb-2 border-t border-[var(--color-border)]" />
               ) : (
-                // The small uppercase captions of the reference (GENERAL, OTHERS).
+                // A quiet caption that folds its section.
                 <button
                   type="button"
                   onClick={() => toggleSection(group.section.key)}
                   aria-expanded={open}
-                  className="flex w-full items-center gap-1 rounded-full px-2 pb-2 text-start text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-[var(--color-muted)] hover:text-[var(--color-text)]"
+                  className="flex w-full items-center gap-1 rounded-[var(--radius-field)] px-2.5 pb-1 text-start text-[0.6875rem] font-semibold text-[var(--color-muted)] hover:text-[var(--color-text)]"
                 >
                   <span className="min-w-0 flex-1 truncate">{title}</span>
                   {open ? <ChevronDown size={12} aria-hidden /> : <ChevronRight size={12} aria-hidden className="rtl:rotate-180" />}
                 </button>
               )}
-              {open && <ul className="space-y-1">{group.items.map((item) => renderItem(item, "section"))}</ul>}
+              {open && <ul className="space-y-0.5">{group.items.map((item) => renderItem(item, "section"))}</ul>}
             </section>
           );
         })}
@@ -392,44 +380,27 @@ export default function Sidebar() {
         {hiddenCount > 0 && !collapsed && (
           <NavLink
             to="/more"
-            className="mt-4 block rounded-full px-4 py-2 text-[0.6875rem] text-[var(--color-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]"
+            className="mt-3 block rounded-[var(--radius-field)] px-2.5 py-1.5 text-[0.6875rem] text-[var(--color-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]"
           >
             {tr("nav_hidden_count", { count: hiddenCount }, "{count} hidden — show them from More")}
           </NavLink>
         )}
       </nav>
 
-      <div
-        className={`flex shrink-0 items-center px-4 pb-4 pt-2 ${
-          collapsed ? "flex-col gap-1" : "gap-1"
-        }`}
-      >
-        <NavLink
-          to="/more"
-          title={tr("v5_tab_more_desc", undefined, "All screens")}
-          aria-label={
-            collapsed ? tr("v5_tab_more", undefined, "More") : undefined
-          }
-          className={`flex h-9 items-center rounded-[var(--radius-field)] text-[0.875rem] text-[var(--color-text)] hover:bg-[var(--color-surface)] ${
-            collapsed ? "w-11 justify-center" : "min-w-0 flex-1 gap-3 px-4"
-          }`}
-        >
-          <LayoutGrid size={19} strokeWidth={1.7} className="text-[var(--color-muted)]" aria-hidden />
-          {!collapsed && (
-            <span className="truncate">
-              {tr("v5_tab_more", undefined, "More")}
-            </span>
-          )}
-        </NavLink>
+      {/* Settings and help, always at the bottom however long the list above is. */}
+      <div className="shrink-0 border-t border-[var(--color-border)] px-3 py-2">
+        <ul className="space-y-0.5">
+          {foot.filter((item) => !shownPins.includes(item.to)).map((item) => renderItem(item, "section"))}
+        </ul>
         {collapsed && (
           <button
             type="button"
             onClick={toggleCollapsed}
             aria-label={tr("sidebar_expand", undefined, "Expand navigation")}
             title={tr("sidebar_expand", undefined, "Expand navigation")}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]"
+            className={`mx-auto mt-1 ${STRIP_BUTTON}`}
           >
-            <ChevronRight size={18} aria-hidden className="rtl:rotate-180" />
+            <PanelLeft size={16} aria-hidden className="rtl:rotate-180" />
           </button>
         )}
       </div>

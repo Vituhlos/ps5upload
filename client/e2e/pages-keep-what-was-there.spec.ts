@@ -39,9 +39,9 @@ async function mockConsole(page: Page, gone: Set<string>) {
 
 /** To another page through the app's own menu, and back with the browser's Back. */
 async function leaveAndComeBack(page: Page, back: RegExp) {
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Volumes", exact: true }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Storage", exact: true }).click();
   await expect(page).toHaveURL(/\/volumes/);
-  await expect(page.getByRole("heading", { name: "Volumes", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Storage", exact: true })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(back);
 }

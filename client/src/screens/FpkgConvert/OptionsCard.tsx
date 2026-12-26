@@ -113,7 +113,7 @@ export function OptionsCard(props: OptionsCardProps) {
   return (
     <Card padded={false} className="p-3.5 sm:p-4">
       <div className="flex flex-col gap-2.5 text-sm">
-        <div className="font-medium">{tr("fpkg.card.options_v2", undefined, "③ Options")}</div>
+        <div className="font-semibold tracking-tight">{tr("fpkg.card.options_v2", undefined, "③ Options")}</div>
         {props.forNext && <NextGameNote />}
         {/* A package's asset-pack choices first: what they decide (how large the package is, and
             whether it needs the AMPR emulator) matters more than anything below, and under the

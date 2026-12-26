@@ -166,9 +166,9 @@ test("a first press on Delete package is forgotten when the page is left", async
   const main = page.getByRole("main");
   await main.getByRole("button", { name: "Delete package" }).click({ timeout: 20_000 });
   await expect(main.getByRole("button", { name: "Confirm delete" })).toBeVisible();
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Volumes", exact: true }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Storage", exact: true }).click();
   await expect(page).toHaveURL(/\/volumes/);
-  await expect(page.getByRole("heading", { name: "Volumes", exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Storage", exact: true }).filter({ visible: true })).toBeVisible();
   await page.goBack();
   // Longer than the first press lasts on the page (5 s): without its timer it would stay for good.
   await page.waitForTimeout(6000);

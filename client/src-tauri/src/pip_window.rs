@@ -126,6 +126,13 @@ fn build_main_from<R: Runtime>(
     cfg: &tauri::utils::config::WindowConfig,
 ) -> tauri::Result<()> {
     let builder = tauri::WebviewWindowBuilder::from_config(app, cfg)?;
+    // The Mac window has no title bar of its own: the page runs to the top, and the window's buttons
+    // lie centred in the sidebar's 52 pt top strip (client/src/lib/macWindow.ts, layout/Sidebar.tsx).
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        .traffic_light_position(tauri::LogicalPosition::new(20.0, 26.0));
     #[cfg(desktop)]
     let builder = {
         let handle = app.clone();

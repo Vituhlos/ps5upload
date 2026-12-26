@@ -450,7 +450,8 @@ test.describe("desktop width", () => {
     await expect(arrows.getByRole("button", { name: "Forward" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Open notifications" }).locator("visible=true")).toHaveCount(1);
     await expect(main(page).getByTestId("fs-header").getByRole("button", { name: "Open notifications" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Reload page" })).toBeVisible();
+    // Reload is for a browser window; this is the app, where it is in More.
+    await expect(page.getByRole("button", { name: "Reload page" })).toHaveCount(0);
     await shot(page, "desktop-1280x800");
   });
 });

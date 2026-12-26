@@ -104,9 +104,9 @@ test("Restart asks first, and starts the game again though the page was left", a
   await restart.click();
   await ask.getByRole("button", { name: "Restart", exact: true }).click();
   await expect.poll(() => calls).toEqual(["kill"]);
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Volumes", exact: true }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Storage", exact: true }).click();
   await expect(page).toHaveURL(/\/volumes/);
-  await expect(page.getByRole("heading", { name: "Volumes", exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Storage", exact: true }).filter({ visible: true })).toBeVisible();
   await expect.poll(() => calls, { timeout: 10_000 }).toEqual(["kill", "launch PPSA01234"]);
 });
 
@@ -214,9 +214,9 @@ test("the setup says it stopped when its page is left, and can be started again"
   await start.click({ timeout: 30_000 });
   await expect.poll(async () => (await calls(page)).some((c) => c.startsWith("payload_send"))).toBe(true);
   await expect(main.getByRole("button", { name: "Installing…" })).toBeDisabled();
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Volumes", exact: true }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Storage", exact: true }).click();
   await expect(page).toHaveURL(/\/volumes/);
-  await expect(page.getByRole("heading", { name: "Volumes", exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Storage", exact: true }).filter({ visible: true })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/first-run/);
   await expect(main.getByText("Stopped", { exact: true })).toBeVisible();
@@ -236,7 +236,7 @@ test("a picture left open is closed on the way back, not shown broken", async ({
     window.history.pushState({ idx: 1, key: "x" }, "", "/volumes");
     window.dispatchEvent(new PopStateEvent("popstate", { state: { idx: 1, key: "x" } }));
   });
-  await expect(page.getByRole("heading", { name: "Volumes", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Storage", exact: true })).toBeVisible();
   await expect.poll(() => calls(page)).toContain("save_archive_cleanup_temp /tmp/ss-preview-1");
   await page.goBack();
   await expect(page.getByRole("main").getByRole("button", { name: "Preview", exact: true }).first()).toBeVisible();

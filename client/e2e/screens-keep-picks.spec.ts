@@ -70,8 +70,8 @@ async function mock(page: Page, answer: Answer, consoles = [A]) {
 /** Another screen, and back by the history. */
 async function awayAndBack(page: Page) {
   const primary = page.getByRole("navigation", { name: "Primary" });
-  await primary.getByRole("link", { name: "Activity & Logs", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Activity & Logs" })).toBeVisible();
+  await primary.getByRole("link", { name: "Storage", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Storage", exact: true })).toBeVisible();
   await page.goBack();
 }
 

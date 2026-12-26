@@ -29,7 +29,6 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
-  LayoutGrid,
   Moon,
   Pin,
   PinOff,
@@ -112,19 +111,19 @@ export default function MoreScreen() {
   return (
     <div className="app-page pb-6!">
       <PageHeader
-        icon={LayoutGrid}
         title={tr("more_title", undefined, "More")}
-        description={tr(
+        compact
+        description={<span className="sr-only">{tr(
           "more_description",
           undefined,
           "Every screen, plus your consoles and app settings.",
-        )}
+        )}</span>}
       />
 
       {/* Sticky zone: the search. Sticks inside <main>'s
           scroll context — this screen adds no scroller of its own. */}
-      <div className="glass-float sticky top-2 z-10 rounded-[var(--radius-panel)] px-1 py-3">
-        <div className="px-2">
+      <div className="sticky top-2 z-10 mt-4 rounded-full bg-[var(--color-float)]">
+        <div>
           <Input
             type="search"
             inputMode="search"
@@ -145,7 +144,7 @@ export default function MoreScreen() {
             // a second, differently-styled X beside our own, it's well
             // under the 44px touch floor, and Android WebView doesn't
             // draw it consistently. Ours (rightSlot) is the real one.
-            className="h-12 [&::-webkit-search-cancel-button]:appearance-none"
+            className="h-12 rounded-full! [&::-webkit-search-cancel-button]:appearance-none"
             rightSlot={
               query ? (
                 <button
@@ -192,7 +191,7 @@ export default function MoreScreen() {
       ) : (
         <>
           {/* Pinned, like the sidebar: the way to report a problem is always first. */}
-          <ul className="surface-panel mt-4 overflow-hidden p-1.5">
+          <ul className="mt-2">
             <MoreRow
               item={BUG_REPORT_NAV_ITEM}
               errorCount={errorCount}
@@ -237,7 +236,7 @@ export default function MoreScreen() {
             </section>
           )}
           {groups.map((group) => (
-            <section key={group.section.key} className="mt-6 first:mt-1">
+            <section key={group.section.key} className="mt-3 first:mt-1">
               <h2 className="px-4 pb-2 text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-[var(--color-muted)]">
                 {tr(group.section.key, undefined, group.section.fallback)}
               </h2>
@@ -351,10 +350,10 @@ export function MoreRow({
         to={item.to}
         className={({ isActive }) =>
           [
-            // 56px on touch (the §4.1 floor with room for the chevron);
+            // 48px on touch (the §4.1 floor with room for the chevron);
             // tighter above md where the pointer is a mouse and the
             // extra height just costs rows-per-screen.
-            "flex min-h-14 w-full items-center gap-3 rounded-full px-4 text-[15px] transition-colors md:min-h-11 md:text-sm",
+            "flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-full px-4 text-[15px] transition-colors md:min-h-11 md:text-sm",
             "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]",
             isActive
               ? "bg-[var(--color-pill)] font-semibold text-[var(--color-text)] shadow-[var(--edge-highlight),var(--shadow-1)] [&>svg:first-child]:text-[var(--color-accent-bright)]"

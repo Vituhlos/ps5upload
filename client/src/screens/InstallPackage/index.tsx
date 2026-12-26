@@ -2065,7 +2065,6 @@ export default function InstallPackageScreen({
     <div className="app-page">
       {packagePanel}
       <PageHeader
-        icon={PackageOpen}
         title={tr("install.title", "Install Package")}
         count={entries.length || undefined}
         loading={loading}

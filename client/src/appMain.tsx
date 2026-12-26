@@ -13,7 +13,6 @@ import "./state/accessibility";
 import "./lib/androidInsets";
 import "./state/lang";
 import "./index.css";
-import "./display-font.css";
 import {
   installUserConfigMirror,
   hydrateFromUserConfig,

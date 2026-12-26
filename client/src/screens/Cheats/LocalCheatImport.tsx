@@ -1,3 +1,4 @@
+import { FileUp } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../components";
 import { Modal } from "../../components/Modal";
@@ -52,6 +53,9 @@ export function LocalCheatImport({
       <Button
         size="sm"
         variant="secondary"
+        leftIcon={<FileUp size={15} aria-hidden />}
+        title={tr("cheats_import", undefined, "Import local JSON cheat")}
+        className="max-sm:px-0 max-sm:[&>span]:sr-only"
         onClick={() => void pick()}
         disabled={busy}
       >

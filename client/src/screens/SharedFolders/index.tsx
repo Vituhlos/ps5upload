@@ -1,4 +1,3 @@
-import { FolderSync } from "lucide-react";
 
 import { PageHeader } from "../../components";
 import { useTr } from "../../state/lang";
@@ -18,15 +17,15 @@ import { MeshDriveSection } from "../MeshDrive";
 export default function SharedFoldersScreen() {
   const tr = useTr();
   return (
-    <div className="app-page space-y-10">
+    <div className="app-page space-y-6">
       <PageHeader
-        icon={FolderSync}
         title={tr("shared_folders_title", undefined, "Shared Folders")}
-        description={tr(
+        className="mb-4!"
+        description={<span className="sr-only">{tr(
           "shared_folders_description",
           undefined,
           "Folders you reach over the network: your NAS and servers, and Mesh Drives that stay the same on every device.",
-        )}
+        )}</span>}
       />
       <ServersSection />
       <MeshDriveSection />

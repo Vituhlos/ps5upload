@@ -196,12 +196,13 @@ export default function NotificationsScreen() {
   return (
     <div className="app-page space-y-4">
       <PageHeader
-        icon={Bell}
+        compact
         title={tr("notifications_screen", undefined, "Notifications")}
         right={actions}
       />
 
       <Tabs
+        className="flex-nowrap! overflow-x-auto py-1 [&>button]:shrink-0 max-sm:[&>button]:px-2.5! max-sm:[&>button]:text-xs!"
         ariaLabel={tr("notifications_screen", undefined, "Notifications")}
         value={tab}
         onChange={show}
@@ -227,7 +228,6 @@ export default function NotificationsScreen() {
       />
 
       <div role="tabpanel" className="space-y-3">
-        {hint && <p className="text-sm text-[var(--color-muted)]">{hint}</p>}
 
         {tab === "app" &&
           (entries.length === 0 ? (
@@ -301,6 +301,9 @@ export default function NotificationsScreen() {
               )}
             </p>
           </section>
+        )}
+        {hint && (tab !== "app" || entries.length > 0) && (
+          <p className="max-w-prose text-xs text-[var(--color-muted)]">{hint}</p>
         )}
       </div>
     </div>

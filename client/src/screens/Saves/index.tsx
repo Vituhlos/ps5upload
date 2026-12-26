@@ -1337,28 +1337,12 @@ export default function SavesScreen() {
       {confirmDialogNode}
       {folderDialog}
       <PageHeader
-        icon={Save}
         title={tr("saves_title", undefined, "Save Data")}
-        count={saves?.length}
+        count={saves?.length || undefined}
         loading={loading}
-        description={
-          // The app, not the web UI opened in a phone's browser (Backup is hidden there).
-          isAndroid() && isTauriEnv()
-            ? tr("saves_android_destination", undefined, "Backups are saved as dated ZIP files in this phone’s Download folder (/storage/emulated/0/Download). Restore copies encrypted files; it does not change the owning account or title ID.")
-            : isTauriEnv()
-            ? tr(
-                "saves_description_v2",
-                undefined,
-                "Save data on the PS5, one entry per game. Back a game's saves up to a .zip on this computer and restore them later.",
-              )
-            : tr(
-                "saves_description_browser",
-                undefined,
-                "Save data on the PS5, one entry per game. With Copy to…, save a game's saves as a file on this device or load one back; the engine can also back them up for you, below. Backups to USB need the desktop app.",
-              )
-        }
+        compact
         right={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-lg:flex-nowrap! max-lg:overflow-x-auto max-lg:py-1 max-lg:[&>button]:shrink-0">
             {isTauriEnv() && (
               <>
                 <Button
@@ -1424,6 +1408,7 @@ export default function SavesScreen() {
               variant="secondary"
               size="sm"
               leftIcon={<RefreshCw size={12} />}
+              className="max-lg:order-first"
               onClick={refresh}
               disabled={loading || !host?.trim() || payloadStatus !== "up"}
             >
@@ -1434,19 +1419,15 @@ export default function SavesScreen() {
       />
 
       <ConnectionGate require="payload">
-        {/* Set up once, then rarely looked at: folded to one line once backups run, so the
-            saves are on the first screen. Open or folded is remembered in this browser. */}
+        {/* Keep the game list within reach on the first visit. FoldSection remembers
+            an explicit choice to keep the backup controls open. */}
         <FoldSection
-          // Open or folded is decided when it first shows: again once the backup settings are
-          // known, or it would open for everyone whose settings were still loading.
-          key={autoSettings ? "known" : "loading"}
           id="saves-backup-setup"
           title={
             syncHost
               ? tr("saves_setup_fold_sync", undefined, "Backup and sync settings")
               : tr("saves_setup_fold", undefined, "Backup settings")
           }
-          defaultOpen={!autoSettings?.enabled}
           summary={[
             autoSettings?.enabled
               ? tr("saves_setup_fold_on", { dir: autoSettings.dir }, "Automatic backups on, to {dir}")
@@ -1456,6 +1437,22 @@ export default function SavesScreen() {
             ),
           ].join(" · ")}
         >
+          <p className="max-w-prose text-xs text-[var(--color-muted)]">{
+          // The app, not the web UI opened in a phone's browser (Backup is hidden there).
+          isAndroid() && isTauriEnv()
+            ? tr("saves_android_destination", undefined, "Backups are saved as dated ZIP files in this phone’s Download folder (/storage/emulated/0/Download). Restore copies encrypted files; it does not change the owning account or title ID.")
+            : isTauriEnv()
+            ? tr(
+                "saves_description_v2",
+                undefined,
+                "Save data on the PS5, one entry per game. Back a game's saves up to a .zip on this computer and restore them later.",
+              )
+            : tr(
+                "saves_description_browser",
+                undefined,
+                "Save data on the PS5, one entry per game. With Copy to…, save a game's saves as a file on this device or load one back; the engine can also back them up for you, below. Backups to USB need the desktop app.",
+              )
+        }</p>
           {syncHost && syncPairs && (
             <SaveSyncSettings
               key={syncHost}
@@ -1467,8 +1464,8 @@ export default function SavesScreen() {
           )}
           <AutoBackupCard owners={owners} />
           <ServerBackupCard owners={owners} />
-          <MoveFromPs4 />
         </FoldSection>
+        <MoveFromPs4 />
         {/* Each pair checked and its actions kept here, whatever is folded; they draw only their
             confirmations. */}
         {syncHost &&
@@ -1561,9 +1558,6 @@ export default function SavesScreen() {
               else setUseTarget(null);
             }}
           />
-          {!howHidden && (
-            <HowSavesWork onDismiss={hideHow} />
-          )}
           {restoreOf && (
             <RestorePicker
               host={host}
@@ -1676,33 +1670,9 @@ export default function SavesScreen() {
               }}
             />
           )}
-          {multiUser && !tipHidden && (
-            <div
-              className="flex items-start gap-2 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-xs"
-              data-testid="saves-copy-tip"
-            >
-              <Users size={14} className="mt-0.5 shrink-0 text-[var(--color-accent-bright)]" aria-hidden />
-              <span className="min-w-0 flex-1">
-                {tr(
-                  "saves_copy_tip",
-                  undefined,
-                  "Move a save to another account on this PS5: on the save, pick Copy to… › Another user on this PS5.",
-                )}
-              </span>
-              <button
-                type="button"
-                className="shrink-0 text-[var(--color-muted)] hover:text-[var(--color-text)] phone:-me-2 phone:inline-grid phone:min-w-10 phone:place-items-center"
-                aria-label={tr("saves_copy_tip_dismiss", undefined, "Dismiss")}
-                title={tr("saves_copy_tip_dismiss", undefined, "Dismiss")}
-                onClick={hideTip}
-              >
-                <XIcon size={14} />
-              </button>
-            </div>
-          )}
           {saves && saves.length > 0 && (
             <div className="flex flex-wrap items-end gap-2" data-testid="saves-toolbar">
-              <label className="relative min-w-0 flex-1 basis-[14rem]">
+              <label className="relative min-w-0 flex-1 basis-[10rem]">
                 <span className="sr-only">{tr("saves_search_label", undefined, "Search saves")}</span>
                 <Search
                   size={14}
@@ -1717,13 +1687,13 @@ export default function SavesScreen() {
                     if (ev.key === "Escape") setQuery("");
                   }}
                   placeholder={tr("saves_search_placeholder", undefined, "Search by game, ID or user")}
-                  className="h-9 w-full rounded-[var(--radius-field)] border border-[var(--color-border)] bg-[var(--color-surface)] ps-8 pe-2 text-sm placeholder:text-[var(--color-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+                  className="input ps-8!"
                   data-testid="saves-search"
                 />
               </label>
-              <div className="w-[11rem]">
+              <div className="min-w-0 flex-1 basis-[8rem] sm:max-w-[11rem]">
                 <Select
-                  label={tr("saves_sort", undefined, "Order")}
+                  aria-label={tr("saves_sort", undefined, "Order")}
                   value={sort}
                   onChange={(ev) => pickSort(ev.target.value as SaveSort)}
                   options={[
@@ -1735,7 +1705,7 @@ export default function SavesScreen() {
                 />
               </div>
               {owners.length > 1 && (
-                <div className="w-[11rem]" data-testid="saves-user-filter">
+                <div className="min-w-0 flex-1 basis-[8rem] sm:max-w-[11rem]" data-testid="saves-user-filter">
                   <Select
                     label={tr("saves_user_filter", undefined, "Whose saves")}
                     value={userFilter}
@@ -1751,7 +1721,7 @@ export default function SavesScreen() {
                 </div>
               )}
               {syncs.size > 0 && (
-                <div className="w-[13rem]">
+                <div className="min-w-0 flex-1 basis-[9rem] sm:max-w-[13rem]">
                   <Select
                     label={tr("saves_sync_filter", undefined, "Save sync")}
                     value={syncFilter}
@@ -1843,7 +1813,7 @@ export default function SavesScreen() {
             </p>
           )}
           {rows.length > 0 && (
-          <ul className="divide-y divide-[var(--color-border)] overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)]">
+          <ul className="grid gap-2">
             {rows.map((e, i) => {
               const link = links.byPath.get(e.path);
               return (
@@ -1853,9 +1823,9 @@ export default function SavesScreen() {
                 // The first row of a game: where a link to this game's saves scrolls to.
                 data-title-id={firstOfGame.has(i) ? e.title_id : undefined}
                 className={
-                  "flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 text-xs" +
+                  "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--radius-card)] bg-[var(--color-surface-raised)] px-3 py-3 text-xs" +
                   (focusTitle && e.title_id.toUpperCase() === focusTitle
-                    ? " bg-[var(--color-accent-soft)]"
+                    ? " bg-[var(--color-accent-soft)]!"
                     : "")
                 }
               >
@@ -1863,7 +1833,7 @@ export default function SavesScreen() {
                     it is backed up; the everyday actions, the rest under ⋯. flex-wrap with a
                     basis for the details keeps the buttons from squeezing them (#619). */}
                 <SaveTitle host={host} titleId={e.title_id} />
-                <div className="min-w-0 flex-1 basis-[14rem]">
+                <div className="min-w-0 flex-1 basis-[11rem]">
                   <SaveName titleId={e.title_id} />
                   <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-[var(--color-muted)]" title={e.path}>
                     {e.kind !== "ps5" && (
@@ -2116,14 +2086,14 @@ export default function SavesScreen() {
               defaultOpen={false}
             >
               <ul
-                className="divide-y divide-[var(--color-border)] overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)]"
+                className="grid gap-2"
                 data-testid="saves-sync-elsewhere"
               >
                 {elsewhere.map((l) => {
                   const id = `${l.sync.pair.id}|${l.row.key}`;
                   const there = l.sync.here === "a" ? l.row.b : l.row.a;
                   return (
-                    <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 text-xs">
+                    <li key={id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--radius-card)] bg-[var(--color-surface-raised)] px-3 py-3 text-xs">
                       <SaveTitle host={host} titleId={l.row.title_id} />
                       <div className="min-w-0 flex-1 basis-[14rem]">
                         <SaveName titleId={l.row.title_id} />
@@ -2173,6 +2143,33 @@ export default function SavesScreen() {
               </div>
             </FoldSection>
           )}
+          {multiUser && !tipHidden && (
+            <div
+              className="flex items-start gap-2 py-1 text-xs text-[var(--color-muted)]"
+              data-testid="saves-copy-tip"
+            >
+              <Users size={14} className="mt-0.5 shrink-0 text-[var(--color-accent-bright)]" aria-hidden />
+              <span className="min-w-0 flex-1">
+                {tr(
+                  "saves_copy_tip",
+                  undefined,
+                  "Move a save to another account on this PS5: on the save, pick Copy to… › Another user on this PS5.",
+                )}
+              </span>
+              <button
+                type="button"
+                className="shrink-0 text-[var(--color-muted)] hover:text-[var(--color-text)] phone:-me-2 phone:inline-grid phone:min-w-10 phone:place-items-center"
+                aria-label={tr("saves_copy_tip_dismiss", undefined, "Dismiss")}
+                title={tr("saves_copy_tip_dismiss", undefined, "Dismiss")}
+                onClick={hideTip}
+              >
+                <XIcon size={14} />
+              </button>
+            </div>
+          )}
+          {!howHidden && (
+            <HowSavesWork onDismiss={hideHow} />
+          )}
           {payloadStatus === "up" && host?.trim() && (
             <>
               <SwitchSaves host={host} refreshKey={refreshCount} />
@@ -2210,8 +2207,8 @@ function SaveTitle({ host, titleId }: { host: string; titleId: string }) {
       titleId={gameId === (iconTitleId(titleId) ?? titleId).toUpperCase() ? titleId : gameId}
       fallbackSrc={coverUrl}
       label={name}
-      size={32}
-      rounded="rounded"
+      size={44}
+      rounded="rounded-lg"
     />
   );
 }
@@ -2224,8 +2221,8 @@ function SaveName({ titleId }: { titleId: string }) {
     <div className="flex min-w-0 items-baseline gap-1.5 text-sm" title={titleId}>
       <span className="min-w-0 truncate font-medium">
         {hasTitleId(gameId) ? (
-          <Link to={gamePath(gameId)} className="hover:underline">
-            {name ?? titleId}
+          <Link to={gamePath(gameId)} className="inline-flex max-w-full items-center hover:underline pointer-coarse:min-h-[44px]">
+            <span className="truncate">{name ?? titleId}</span>
           </Link>
         ) : (
           (name ?? titleId)
@@ -2448,12 +2445,12 @@ function HowSavesWork({ onDismiss }: { onDismiss: () => void }) {
   const tr = useTr();
   return (
     <div
-      className="flex items-start gap-2 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-xs"
+      className="flex items-start gap-2 py-1 text-xs text-[var(--color-muted)]"
       data-testid="saves-how"
     >
       <Info size={14} className="mt-0.5 shrink-0 text-[var(--color-accent-bright)]" aria-hidden />
-      <div className="min-w-0 flex-1">
-        <div className="mb-1 text-sm font-semibold">{tr("saves_how_title", undefined, "How saves work here")}</div>
+      <details className="min-w-0 flex-1">
+        <summary className="mb-1 cursor-pointer text-sm font-semibold">{tr("saves_how_title", undefined, "How saves work here")}</summary>
         <ul className="list-disc space-y-0.5 ps-4">
           <li>
             {tr(
@@ -2484,7 +2481,7 @@ function HowSavesWork({ onDismiss }: { onDismiss: () => void }) {
             )}
           </li>
         </ul>
-      </div>
+      </details>
       <button
         type="button"
         className="shrink-0 text-[var(--color-muted)] hover:text-[var(--color-text)] phone:-me-2 phone:inline-grid phone:min-w-10 phone:place-items-center"

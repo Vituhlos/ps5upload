@@ -41,6 +41,7 @@ export function ConnectHub({
     <>
       <div className="app-page-tabs">
         <Tabs
+          className="max-sm:flex-nowrap! max-sm:overflow-x-auto max-sm:[&>button]:shrink-0 max-sm:[&>button]:px-2! max-sm:[&>button]:text-xs max-sm:[&_svg]:hidden"
           ariaLabel={label}
           value={tab}
           onChange={show}

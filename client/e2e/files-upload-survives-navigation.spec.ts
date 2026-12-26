@@ -124,8 +124,8 @@ test("an Add files upload keeps its progress across a screen change", async ({
 
   // Leave Files and come back: the same upload, still running, still cancellable.
   const primary = page.getByRole("navigation", { name: "Primary" });
-  await primary.getByRole("link", { name: "Volumes", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Volumes" })).toBeVisible();
+  await primary.getByRole("link", { name: "Storage", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Storage" })).toBeVisible();
   // The Files screen is kept alive behind this one, so its progress exists but is hidden.
   await expect(page.getByTestId("fs-upload-progress")).toBeHidden();
 
@@ -137,7 +137,7 @@ test("an Add files upload keeps its progress across a screen change", async ({
   await expect(page.getByTestId("fs-upload-queue")).toContainText("big.exfat");
 
   // From another screen it is visible as a running task.
-  await primary.getByRole("link", { name: "Activity & Logs", exact: true }).click();
+  await primary.getByRole("link", { name: "Home", exact: true }).click();
   // Only the screen on show: the hidden Files screen also names the file.
   await expect(
     page.locator("[data-scroll-root]:visible").getByText("big.exfat").first(),

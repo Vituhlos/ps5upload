@@ -2,7 +2,7 @@ import { saveLastRoute } from "../lib/lastRoute";
 import { useLocation, useNavigate } from "react-router";
 import { KeptScreens } from "./KeptScreens";
 import { useEffect, useRef, useState } from "react";
-import { Lock, Moon, RefreshCw, RotateCw, Search, Sun, WifiOff, X } from "lucide-react";
+import { Lock, RefreshCw, RotateCw, Search, WifiOff, X } from "lucide-react";
 import { localNetworkBlocked, requestLocalNetwork } from "../lib/androidLocalNetwork";
 import StatusBar from "./StatusBar";
 import SessionBanner from "./SessionBanner";
@@ -111,7 +111,6 @@ import { AppLogo } from "../components/AppLogo";
 import { CaptureViewer } from "../components/CaptureViewer";
 import NotificationInbox from "./NotificationInbox";
 import { useTrayApply } from "../screens/Settings/TraySettings";
-import { isDarkTheme, useThemeStore } from "../state/theme";
 import { ShortcutsOverlay } from "../components/ShortcutsOverlay";
 import { LocalPathPicker } from "../components/LocalPathPicker";
 import { Toaster } from "../components/Toaster";
@@ -146,7 +145,7 @@ import { startSharedPrefs } from "../lib/sharedPrefs";
 import { startMeshShare } from "../lib/meshShare";
 import { useMeshSync } from "./useMeshSync";
 import { useNavSidebarStore, navListsFromStorage } from "../state/navSidebar";
-import { UpdateCheckButton } from "./UpdateCheckButton";
+import { hasMacTitleBar } from "../lib/macWindow";
 import { useTransferStore } from "../state/transfer";
 import { useUploadSettingsStore } from "../state/uploadSettings";
 import {
@@ -1930,6 +1929,28 @@ export default function AppShell() {
   const hasConsole = useRosterStore((s) => s.profiles.length > 0);
   const severalConsoles = useRosterStore((s) => s.profiles.length > 1);
 
+  // The Mac app's window buttons lie over the top of the sidebar: a banner across the whole window
+  // would run under them, so there the banners go under the top row.
+  const macTitleBar = hasMacTitleBar();
+  const banners = (
+    // Clear of a column of system icons, as the page is (an iPhone Duo folded, #675).
+    <div className="shell-safe-x shrink-0">
+      <SessionBanner />
+      {/* TV mode's home has Resume itself. */}
+      {!tvFrame && <RemotePlayBanner />}
+      <MovedConsoleBanner />
+      <LinkDropBanner />
+      <EngineDownBanner />
+      <AndroidLocalNetworkBanner />
+      <AndroidStorageAccessBanner />
+      <TvModeReturnBar />
+    </div>
+  );
+  const { pathname: onPath } = useLocation();
+  const onHome = onPath === "/home";
+  // Nothing cuts off the light these start with (lib/useStageScreen).
+  const onStage = onHome || onPath === "/games" || onPath.startsWith("/games/");
+
   return (
     // No fill: the atmosphere is painted on <html> (index.css) and the shell
     // floats on it.
@@ -1979,18 +2000,9 @@ export default function AppShell() {
           </div>
         </div>
       )}
-      {/* Clear of a column of system icons, as the page is (an iPhone Duo folded, #675). */}
-      <div className="shell-safe-x shrink-0">
-        <SessionBanner />
-        {/* TV mode's home has Resume itself. */}
-        {!tvFrame && <RemotePlayBanner />}
-        <MovedConsoleBanner />
-        <LinkDropBanner />
-        <EngineDownBanner />
-        <AndroidLocalNetworkBanner />
-        <AndroidStorageAccessBanner />
-        <TvModeReturnBar />
-      </div>
+      {/* TV mode has no top row to drag the Mac window by. */}
+      {macTitleBar && tvFrame && <div data-tauri-drag-region="" className="h-7 shrink-0" />}
+      {!macTitleBar && banners}
 
       {/* Desktop: the sidebar runs to the window edge, the content beside it. */}
       <div className="shell-safe-x flex min-h-0 flex-1">
@@ -2004,19 +2016,34 @@ export default function AppShell() {
             tabIndex={-1}
             className="flex min-w-0 flex-1 flex-col overflow-hidden outline-none"
           >
+            {/* The light every screen starts with, behind the row and the page's top. Home and Games
+                bring their own, in a game's colours. */}
+            {!tvFrame && !onStage && (
+              <div className="relative h-0" aria-hidden>
+                <div className="homestage-glow">
+                  <div className="homestage-wash is-quiet" />
+                </div>
+              </div>
+            )}
             {/* A phone held sideways is short: less room over this row there. */}
             {/* On a phone held sideways, a screen with its own header (Files) takes this row's
                 place (`html[data-screen-bar]`, index.css); the sidebar has the consoles. */}
             {!tvFrame && (
             <div
               data-top-row=""
-              className="flex min-w-0 items-center gap-3 px-3 md:px-6 md:pt-[calc(var(--safe-top)_+_1rem)] phone:md:pt-[calc(var(--safe-top)_+_0.375rem)]"
+              data-tauri-drag-region={macTitleBar ? "" : undefined}
+              className="flex min-w-0 shrink-0 items-center gap-3 px-3 md:min-h-[calc(max(2.9rem,52px)_+_var(--safe-top))] md:px-6 md:pt-[var(--safe-top)]"
             >
-              {/* Browser-style history for a desktop app: route and workspace-tab
-                  changes are first-class views, so users can retrace a workflow
-                  without reopening More or rebuilding a search. */}
-              <div className="hidden md:block">
-                <NavigationControls />
+              {/* Home is named here, its page starts with what matters; every other screen has its
+                  own heading, so the row has the way back from it. */}
+              <div className="hidden min-w-0 md:block">
+                {onHome ? (
+                  <h1 className="pointer-events-none select-none truncate text-[0.9375rem] font-semibold">
+                    {shellTr("v5_home_title", undefined, "Home")}
+                  </h1>
+                ) : (
+                  <NavigationControls quiet />
+                )}
               </div>
               {/* Files on a phone has a header in the top bar's place: the console switcher stays,
                   here (`.with-screen-bar`, index.css), when there is another to switch to. With one
@@ -2026,10 +2053,11 @@ export default function AppShell() {
                   <ConsoleSwitcherBar />
                 </div>
               )}
-              <div className="hidden flex-1 md:block" />
+              <div data-tauri-drag-region={macTitleBar ? "" : undefined} className="hidden flex-1 self-stretch md:block" />
               <TopBarActions />
             </div>
             )}
+            {macTitleBar && banners}
             {/* One line, only when the person has to act: a failed update install, or a PS5
                 that runs a newer helper than this app (lib/updateNotice). A routine update is a
                 dot on Settings and a row there. Pinned above the scroll area. */}
@@ -2086,7 +2114,7 @@ function reloadWouldInterrupt(): boolean {
 }
 
 /** Reload the app, as a round top-bar button (the desktop row, and a phone's bar in the web UI). */
-function ReloadButton() {
+function ReloadButton({ quiet = false }: { quiet?: boolean }) {
   const tr = useTr();
   const { confirm: confirmReload, dialog: reloadDialog } = useConfirm();
   // A reload restarts the app (lib/preventAccidentalReload.ts): the progress of running work
@@ -2114,7 +2142,11 @@ function ReloadButton() {
         onClick={() => void reloadPage()}
         aria-label={tr("topbar_reload_page", undefined, "Reload page")}
         title={tr("topbar_reload_page", undefined, "Reload page")}
-        className="icon-orb-button"
+        className={
+          quiet
+            ? "flex items-center justify-center rounded-full p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-surface-3)] hover:text-[var(--color-text)] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
+            : "icon-orb-button"
+        }
         data-testid="reload-page"
       >
         <RotateCw size={18} aria-hidden />
@@ -2124,51 +2156,30 @@ function ReloadButton() {
   );
 }
 
-/** The right end of the desktop top bar: search (the command palette),
- *  notifications and the theme switch, as white round buttons. */
+/** The right end of the desktop top row: search (the command palette) and notifications. Check for
+ *  updates and the theme are in Settings and the palette; a reload in the app is in More. */
 function TopBarActions() {
   const tr = useTr();
-  const theme = useThemeStore((s) => s.theme);
-  const toggleTheme = useThemeStore((s) => s.toggleTheme);
   const searchLabel = tr("topbar_search_label", undefined, "Search screens and commands");
-  // With several consoles the tab strip shares this row. Between 1024 and
-  // 1280 the full search field left it room for less than one tab (the pill
-  // on show was cut mid-name), so there the field is the round button it
-  // already is on narrower windows. A single console has no strip: keep it.
-  const sharesRow = useRosterStore((s) => s.profiles.length > 1);
-  const fold = sharesRow
-    ? { box: "max-xl:w-11 max-xl:justify-center max-xl:px-0", text: "max-xl:hidden" }
-    : { box: "max-lg:w-11 max-lg:justify-center max-lg:px-0", text: "max-lg:hidden" };
   return (
-    <div className="hidden shrink-0 items-center gap-2.5 md:flex">
+    <div className="hidden shrink-0 items-center gap-1.5 md:flex">
       <button
         type="button"
         onClick={openCommandPalette}
         aria-label={searchLabel}
         title={searchLabel}
         aria-keyshortcuts="Control+K Meta+K"
-        className={`flex h-11 w-60 items-center gap-2.5 rounded-full border border-[var(--glass-edge)] bg-[var(--color-surface-raised)] px-4 text-sm text-[var(--color-muted)] shadow-[var(--edge-highlight),var(--shadow-1)] transition-colors hover:bg-[var(--color-float)] ${fold.box}`}
+        className="flex h-8 w-[13.4rem] items-center gap-2 rounded-[var(--radius-field)] bg-[var(--color-surface-3)] px-2.5 text-[0.75rem] text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)] [@media(pointer:coarse)]:h-11"
       >
-        <Search size={17} className="shrink-0 text-[var(--color-text)]" aria-hidden />
-        <span className={`min-w-0 flex-1 truncate text-start ${fold.text}`}>
-          {tr("topbar_search", undefined, "Search…")}
-        </span>
-        <kbd className={`rounded-full border border-[var(--color-border)] px-2 py-0.5 font-sans text-[0.625rem] ${fold.text}`}>
+        <Search size={15} className="shrink-0" aria-hidden />
+        <span className="min-w-0 flex-1 truncate text-start">{tr("topbar_search", undefined, "Search…")}</span>
+        <kbd className="font-sans text-[0.6875rem]">
           {typeof navigator !== "undefined" && /mac/i.test(navigator.platform) ? "⌘K" : "Ctrl K"}
         </kbd>
       </button>
-      <ReloadButton />
-      <UpdateCheckButton variant="orb" />
-      <NotificationInbox align="right" placement="below" variant="orb" />
-      <button
-        type="button"
-        onClick={toggleTheme}
-        aria-label={tr("switch_theme", { current: theme }, `Switch theme (current: ${theme})`)}
-        title={tr("switch_theme", { current: theme }, `Switch theme (current: ${theme})`)}
-        className="icon-orb-button"
-      >
-        {!isDarkTheme(theme) ? <Moon size={18} aria-hidden /> : <Sun size={18} aria-hidden />}
-      </button>
+      {/* The web UI may be a window without a browser bar, so its reload stays here. */}
+      {!isTauriEnv() && <ReloadButton quiet />}
+      <NotificationInbox align="right" placement="below" />
     </div>
   );
 }

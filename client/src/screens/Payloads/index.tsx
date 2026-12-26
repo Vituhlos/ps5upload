@@ -115,7 +115,6 @@ export default function PayloadsScreen() {
   return (
     <TabbedShell
       idPrefix="payloads"
-      titleIcon={Boxes}
       titleKey="payloads_title"
       titleFallback="Payloads"
       tabs={tabs}

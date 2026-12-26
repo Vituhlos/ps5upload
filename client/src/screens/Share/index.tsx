@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { Gamepad2, Inbox, Info } from "lucide-react";
+import { Gamepad2,  Info } from "lucide-react";
 
 import { Button, Card, PageHeader } from "../../components";
 import { useTr } from "../../state/lang";
@@ -36,7 +36,6 @@ export default function ShareScreen() {
   return (
     <div className="app-page space-y-4" data-testid="share-screen">
       <PageHeader
-        icon={Inbox}
         title={tr("share_screen_title", undefined, "Share")}
         description={tr(
           "share_screen_desc",

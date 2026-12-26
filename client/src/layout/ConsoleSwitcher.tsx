@@ -273,18 +273,18 @@ function ConsoleRow({
         title={`${label}\n${hostOf(p.host)}${shortcut && !active ? ` · Alt+${shortcut}` : ""}`}
         aria-current={active ? "true" : undefined}
         data-console-id={p.id}
-        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[inherit] text-start"
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-[inherit] text-start"
       >
         <ConsoleAvatar host={p.host} name={p.name} size={active ? 38 : 30} />
         <span className="min-w-0 flex-1">
           {/* Its own direction: in Arabic or Persian a Latin name was cut at its start. */}
           <span
             dir="auto"
-            className={`block truncate rtl:[text-align:right] ${active ? "text-[0.875rem] font-semibold" : "text-[0.8125rem] font-medium"}`}
+            className={`block truncate rtl:[text-align:right] ${active ? "text-[0.8125rem] font-semibold" : "text-[0.8125rem] font-medium"}`}
           >
             {p.name}
           </span>
-          <span className="block truncate text-xs tabular-nums text-[var(--color-muted)]" data-testid="console-now">
+          <span className="block truncate text-[0.6875rem] tabular-nums text-[var(--color-muted)]" data-testid="console-now">
             {now.text}
           </span>
         </span>
@@ -300,7 +300,7 @@ function ConsoleRow({
           title={tr("console_tab_menu", { name: p.name }, `Options for ${p.name}`)}
           data-console-menu={p.id}
           onClick={(e) => onMenu(e.currentTarget, e.currentTarget)}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--color-muted)] hover:bg-[var(--color-surface-3)] hover:text-[var(--color-text)]"
+          className="grid h-9 w-6 shrink-0 place-items-center rounded-full [@media(pointer:coarse)]:w-9 text-[var(--color-muted)] hover:bg-[var(--color-surface-3)] hover:text-[var(--color-text)]"
         >
           <MoreHorizontal size={16} aria-hidden />
         </button>
@@ -444,7 +444,7 @@ export function ConsoleSwitcher({ collapsed = false }: { collapsed?: boolean }) 
   }
 
   return (
-    <div className={collapsed ? "px-2" : "mx-3 mb-1"} data-testid="console-switcher">
+    <div className={collapsed ? "px-2" : "mx-2 mb-1"} data-testid="console-switcher">
       <ul
         ref={listRef}
         aria-label={tr("console_switcher_title", undefined, "Your PS5s")}

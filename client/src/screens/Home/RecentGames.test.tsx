@@ -74,8 +74,7 @@ describe("RecentGames", () => {
   it("sizes cards at a fixed width instead of a third of the row", () => {
     withGames(10);
     const out = html();
-    expect(out).toContain("w-[7.75rem]");
-    expect(out).toContain("sm:w-[8.5rem]");
+    expect(out).toContain("w-[8.75rem]");
     expect(out).not.toContain("(100%-2rem)/3");
   });
 

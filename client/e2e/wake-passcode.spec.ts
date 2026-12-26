@@ -69,6 +69,8 @@ test("Wake & sign in asks for the passcode, asks again after a wrong one, then s
     { id: "tok-1", passcode: "0000" },
     { id: "tok-1", passcode: "1234" },
   ]);
+  // What came of it is behind the bell.
+  await page.getByRole("button", { name: "Open notifications" }).first().click();
   await expect(page.getByText("Woken and signed in").first()).toBeVisible();
   // Never kept in the page's storage.
   const stored = await page.evaluate(() => JSON.stringify(window.localStorage));
@@ -87,6 +89,8 @@ test("Cancel leaves the PS5 at its sign-in screen and says so", async ({ page })
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("wake-passcode")).toHaveCount(0);
   expect(engine.answers).toEqual([{ id: "tok-1", cancel: true }]);
+  // What came of it is behind the bell.
+  await page.getByRole("button", { name: "Open notifications" }).first().click();
   await expect(page.getByText("The PS5 stays at its sign-in screen.").first()).toBeVisible();
 });
 

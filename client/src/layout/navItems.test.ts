@@ -6,6 +6,10 @@ import {
   HOME_NAV_ITEM,
   FIXED_NAV_ITEMS,
   sidebarGroups,
+  sidebarFoot,
+  SIDEBAR_TOP,
+  NAV_WITHIN,
+  screensWithin,
   navItemOffered,
   groupNavItems,
   filterNavItems,
@@ -64,15 +68,33 @@ describe("the sidebar's sections", () => {
   const paths = (groups: ReturnType<typeof sidebarGroups>) => groups.flatMap((g) => g.items.map((i) => i.to));
   const sections = (groups: ReturnType<typeof sidebarGroups>) => groups.map((g) => g.section.key);
 
-  it("lists every screen, in its sections, with nothing hidden", () => {
+  it("lists its screens in two sections, with Settings and Help at the foot", () => {
     const groups = sidebarGroups([], false, false);
-    expect(paths(groups)).toEqual(NAV_ITEMS.filter((i) => !i.beta).map((i) => i.to));
-    expect(sections(groups)).toContain("nav_section_files");
-    // Home and Bug report sit above the sections, not inside one.
-    expect(paths(groups)).not.toContain(HOME_NAV_ITEM.to);
-    expect(paths(groups)).not.toContain("/bug-report");
-    expect(paths(groups)).not.toContain("/play");
+    expect(sections(groups)).toEqual(["nav_section_games_mods", "nav_section_console"]);
+    expect(paths(groups)).toEqual([
+      "/games", "/send", "/workshop", "/saves", "/cheats", "/captures",
+      "/files", "/volumes", "/payloads", "/console", "/accounts", "/console-backup",
+    ]);
+    expect(sidebarFoot([], false, false).map((i) => i.to)).toEqual(["/settings", "/faq"]);
+    expect(SIDEBAR_TOP.map((i) => i.to)).toEqual(["/home", "/play"]);
     expect(FIXED_NAV_ITEMS.map((i) => i.to)).toEqual(["/home", "/play", "/rooms", "/bug-report", "/thanks"]);
+  });
+
+  // A screen added to NAV_ITEMS must be somewhere: in the sidebar, or opened from a screen that is.
+  it("leaves no screen without a way to it", () => {
+    const shown = new Set([
+      ...SIDEBAR_TOP.map((i) => i.to),
+      ...paths(sidebarGroups([], true, false)),
+      ...sidebarFoot([], true, false).map((i) => i.to),
+    ]);
+    // Connection opens from the console at the top of the sidebar, Notifications from the bell.
+    const elsewhere = ["/connection", "/notifications"];
+    const lost = [...FIXED_NAV_ITEMS, ...NAV_ITEMS]
+      .map((i) => i.to)
+      .filter((to) => !shown.has(to) && !shown.has(NAV_WITHIN[to] ?? "") && !elsewhere.includes(to));
+    expect(lost).toEqual([]);
+    for (const parent of new Set(Object.values(NAV_WITHIN)))
+      expect(screensWithin(parent).length, parent).toBeGreaterThan(0);
   });
 
   it("leaves hidden screens out", () => {
@@ -83,18 +105,17 @@ describe("the sidebar's sections", () => {
   });
 
   it("keeps a section whose first screen is hidden, with the rest in it", () => {
-    // File System opens Files & Storage: hiding it must not merge the rest into Games & Content.
     const groups = sidebarGroups(["/files"], false, false);
-    const files = groups.find((g) => g.section.key === "nav_section_files");
-    expect(files?.items.map((i) => i.to)).toContain("/shared-folders");
+    const console_ = groups.find((g) => g.section.key === "nav_section_console");
+    expect(console_?.items.map((i) => i.to)).toContain("/volumes");
     const games = groups.find((g) => g.section.key === "nav_section_games_mods");
-    expect(games?.items.map((i) => i.to)).not.toContain("/shared-folders");
+    expect(games?.items.map((i) => i.to)).not.toContain("/volumes");
   });
 
   it("drops a section once every screen in it is hidden", () => {
-    const app = groupNavItems(NAV_ITEMS).find((g) => g.section.key === "nav_section_app")!;
-    const groups = sidebarGroups(app.items.map((i) => i.to), false, false);
-    expect(sections(groups)).not.toContain("nav_section_app");
+    const console_ = sidebarGroups([], false, false).find((g) => g.section.key === "nav_section_console")!;
+    const groups = sidebarGroups(console_.items.map((i) => i.to), false, false);
+    expect(sections(groups)).toEqual(["nav_section_games_mods"]);
   });
 
   it("names every screen and section with a key the English catalogue has", () => {
@@ -110,8 +131,7 @@ describe("the sidebar's sections", () => {
     const browserOnlyHidden = NAV_ITEMS.filter((i) => i.hideInBrowser).map((i) => i.to);
     const inBrowser = paths(sidebarGroups([], false, true));
     for (const p of browserOnlyHidden) expect(inBrowser).not.toContain(p);
-    // The engine runs the Shell's commands: the browser build has it too.
-    expect(inBrowser).toContain("/shell");
+    expect(inBrowser).toContain("/files");
   });
 
   it("offers Workshop everywhere (looking inside an image needs no mount, #479)", () => {

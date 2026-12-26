@@ -67,7 +67,10 @@ export function PlayControl({
     ? "border border-[color-mix(in_srgb,var(--color-bad)_45%,transparent)] bg-[var(--color-float)] text-[var(--color-bad)] hover:bg-[var(--color-bad-soft)]"
     : state === "blocked"
       ? "border border-[var(--glass-edge)] bg-[var(--color-float)] text-[var(--color-muted)]"
-      : "border border-transparent bg-[image:var(--accent-fill)] text-[var(--color-accent-contrast)] shadow-[var(--accent-glow)] hover:brightness-105";
+      : variant === "cover" && !busy
+        ? // On a picture: white, which stands out on any cover.
+          "border border-transparent bg-white text-black hover:scale-105 motion-reduce:hover:scale-100"
+        : "border border-transparent bg-[image:var(--accent-fill)] text-[var(--color-accent-contrast)] shadow-[var(--accent-glow)] hover:brightness-105";
   const icon = busy ? (
     <Spinner size={13} tone="inherit" />
   ) : stop ? (
@@ -82,12 +85,16 @@ export function PlayControl({
   );
   const shape =
     variant === "cover"
-      ? // A 40px round target on a phone; a pill with its label where the card is wider.
-        "size-10 justify-center rounded-full sm:size-auto sm:h-9 sm:gap-1.5 sm:px-3.5 shadow-[var(--shadow-2)]"
+      ? state === "play"
+        ? "size-10 justify-center rounded-full shadow-[var(--shadow-2)]"
+        : // A 40px round target on a phone; a pill with its label where the card is wider.
+          "size-10 justify-center rounded-full sm:size-auto sm:h-9 sm:gap-1.5 sm:px-3.5 shadow-[var(--shadow-2)]"
       : "h-8 gap-1.5 rounded-full px-3";
   const labelClass =
     variant === "cover"
-      ? "hidden whitespace-nowrap sm:inline"
+      ? state === "play"
+        ? "sr-only"
+        : "hidden whitespace-nowrap sm:inline"
       : "whitespace-nowrap";
 
   return (
@@ -105,7 +112,7 @@ export function PlayControl({
       title={hint ?? aria}
       data-testid="card-play"
       data-state={state}
-      className={`inline-flex shrink-0 items-center text-xs font-semibold transition-[filter,background-color,opacity] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed ${
+      className={`inline-flex shrink-0 items-center text-xs font-semibold transition-[filter,background-color,opacity,transform] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed ${
         state === "wait" ? "disabled:opacity-60" : ""
       } ${shape} ${tone}`}
     >

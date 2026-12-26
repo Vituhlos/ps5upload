@@ -21,7 +21,7 @@ function browserHistoryIndex(): number | null {
  * the greatest reachable index lets us disable Forward correctly after a POP;
  * a fresh PUSH truncates the old forward branch, just like a browser.
  */
-export default function NavigationControls() {
+export default function NavigationControls({ quiet = false }: { /** No pill around them (the desktop top row). */ quiet?: boolean } = {}) {
   const tr = useTr();
   const navigate = useNavigate();
   const location = useLocation();
@@ -50,7 +50,11 @@ export default function NavigationControls() {
     <nav
       aria-label={tr("navigation_history", undefined, "View history")}
       // Back and Forward share one glass pill.
-      className="flex shrink-0 items-center gap-0.5 rounded-full border border-[var(--glass-edge)] bg-[var(--color-surface-raised)] p-1 shadow-[var(--edge-highlight),var(--shadow-1)]"
+      className={`flex shrink-0 items-center gap-0.5 ${
+        quiet
+          ? "-ms-2"
+          : "rounded-full border border-[var(--glass-edge)] bg-[var(--color-surface-raised)] p-1 shadow-[var(--edge-highlight),var(--shadow-1)]"
+      }`}
     >
       <button
         type="button"

@@ -41,7 +41,6 @@ export default function AuditLogScreen({ embedded = false }: { embedded?: boolea
     <div className={embedded ? "" : "app-page"}>
       {!embedded && (
         <PageHeader
-          icon={ShieldCheck}
           title={tr("audit_log_title", undefined, "Audit log")}
           description={tr(
             "audit_log_description_v3",

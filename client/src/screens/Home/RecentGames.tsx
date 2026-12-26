@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 
-import { CoverCaption, CoverFrame, CoverTag, PlatformTag } from "../../components/GameIconFrame";
+import { CoverTag } from "../../components/GameIconFrame";
 import { formatCollectionBytes } from "../../lib/collectionView";
 import { gamePath } from "../../lib/gamePage";
 import { hostOf } from "../../lib/addr";
@@ -11,18 +11,20 @@ import { collectionGames, loadCollection, loadConsoleStates, useCollectionStore 
 import { useConnectionStore } from "../../state/connection";
 import { useTr } from "../../state/lang";
 import { useRosterStore } from "../../state/roster";
+import { OnlineCover } from "../Collection/CollectionCard";
 import { COVER_THUMB_PX, CollectionCover } from "../Collection/CollectionCover";
+import { bareGame, lastSeenOn, useLastSeenGames } from "../Collection/lastSeenGames";
 import { recentGames, rowEdges, type RecentFilter, type StatesByHost } from "./recentGamesFilter";
 
 const filterKey = (f: RecentFilter) => (typeof f === "string" ? f : `host:${f.host}`);
 
 /**
  * The newest games in the Collection, framed like the reference's
- * "Recommended" row, with chips to show what each console has. Nothing at all
- * when the Collection is empty: Home should not advertise a feature with an
- * empty shelf.
+ * "Recommended" row, with chips to show what each console has. With an empty
+ * Collection it is the games the PS5 was last read to have (someone whose games
+ * are all on the console has a shelf too), and with none of those `empty`. `first` stands before the games (Home's way in for a new one).
  */
-export function RecentGames() {
+export function RecentGames({ first = null, empty = null }: { first?: ReactNode; empty?: ReactNode } = {}) {
   const tr = useTr();
   const { library, consoleByHost } = useCollectionStore(
     useShallow((s) => ({ library: s.library, consoleByHost: s.consoleByHost })),
@@ -45,7 +47,13 @@ export function RecentGames() {
     void loadConsoleStates(host);
   }, [host, helperUp, generatedAt]);
 
-  const games = useMemo(() => collectionGames(library), [library]);
+  const collected = useMemo(() => collectionGames(library), [library]);
+  const remembered = useLastSeenGames(!!library && collected.length === 0);
+  const onConsole = collected.length === 0;
+  const games = useMemo(
+    () => (onConsole ? lastSeenOn(remembered, host).map((g) => bareGame(g.title_id, g.title)) : collected),
+    [onConsole, remembered, host, collected],
+  );
   // Only consoles with a read: the others can't answer "is it there".
   const consoles = useMemo(
     () =>
@@ -104,35 +112,35 @@ export function RecentGames() {
   };
   const overflowing = shown.length > 0 && (edges.prev || edges.next);
 
-  if (games.length === 0) return null;
+  if (games.length === 0) return empty;
 
   const chips: Array<{ f: RecentFilter; label: string }> = [
     { f: "all", label: tr("home_recent_games_all", undefined, "Newest") },
-    ...consoles.map((c) => ({
+    ...(onConsole ? [] : consoles).map((c) => ({
       f: { host: c.host } as RecentFilter,
       label: tr("home_recent_games_on", { name: c.name }, "On {name}"),
     })),
-    ...(consoles.length > 0
+    ...(consoles.length > 0 && !onConsole
       ? [{ f: "missing" as RecentFilter, label: tr("home_recent_games_missing", undefined, "Not installed") }]
       : []),
   ];
   const connectedStates = host ? consoleByHost[host]?.states : undefined;
 
   return (
-    <section aria-labelledby="home-recent-games" data-testid="home-recent-games">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <section aria-labelledby="home-recent-games" data-testid="home-recent-games" className="min-w-0">
+      <div className="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-baseline gap-3">
           <h2
             id="home-recent-games"
-            className="text-[1.125rem] font-semibold tracking-[-0.01em]"
+            className="text-[1.0625rem] font-semibold tracking-[-0.01em]"
           >
-            {tr("home_recently_added", undefined, "Recently added")}
+            {onConsole ? tr("v5_tab_games", undefined, "Games") : tr("home_recently_added", undefined, "Recently added")}
           </h2>
           <Link
-            to="/games?tab=all"
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--color-accent)] hover:underline"
+            to={onConsole ? "/games" : "/games?tab=all"}
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--color-accent)] hover:underline [@media(pointer:coarse)]:min-h-11"
           >
-            {tr("home_recent_games_all_link", undefined, "Collection")}
+            {onConsole ? tr("home_recent_games_next", undefined, "More games") : tr("home_recent_games_all_link", undefined, "Collection")}
             <ArrowRight size={13} className="rtl:rotate-180" />
           </Link>
         </div>
@@ -149,7 +157,7 @@ export function RecentGames() {
                   type="button"
                   aria-pressed={filterKey(active) === filterKey(f)}
                   onClick={() => setFilter(f)}
-                  className="chip min-h-9 px-4 text-xs font-medium"
+                  className="chip min-h-8 px-3 text-xs font-medium max-md:min-h-11"
                 >
                   {label}
                 </button>
@@ -197,50 +205,38 @@ export function RecentGames() {
         <ul
           ref={rowRef}
           data-testid="home-recent-games-row"
-          className="-mx-2 -mb-2 flex snap-x snap-mandatory scroll-px-2 gap-3 overflow-x-auto px-2 pt-1 pb-4 [scrollbar-width:thin]"
+          className={`-mx-2 -mb-2 flex snap-x snap-mandatory scroll-px-2 gap-4 overflow-x-auto px-2 pt-1.5 pb-3 [scrollbar-width:thin] ${edges.next ? "shelf-more" : ""}`}
         >
+          {first && <li className="w-[8.75rem] shrink-0 md:w-[clamp(8.75rem,21vh,14rem)] snap-start">{first}</li>}
           {shown.map((g) => {
             const installedHere = !!connectedStates?.[g.game_id]?.installed;
             return (
               <li
                 key={g.game_id}
                 // A fixed width, so a wide window shows more games, not bigger ones.
-                className="w-[7.75rem] shrink-0 snap-start sm:w-[8.5rem]"
+                className="w-[8.75rem] shrink-0 md:w-[clamp(8.75rem,21vh,14rem)] snap-start"
               >
-                <Link to={gamePath(g.game_id)} className="group block rounded-[var(--radius-card)]">
-                  <CoverFrame
-                    interactive
-                    overlay={
-                      <>
-                        <span className="absolute left-2 top-2">
-                          <PlatformTag platform={g.platform} />
-                        </span>
-                        {installedHere && (
-                          <span className="absolute bottom-2 left-2">
-                            <CoverTag tone="good">
-                              {tr("game_state_installed", undefined, "Installed")}
-                            </CoverTag>
-                          </span>
-                        )}
-                      </>
-                    }
-                  >
-                    <CollectionCover game={g} size={COVER_THUMB_PX} className="h-full" />
-                  </CoverFrame>
-                  <CoverCaption
-                    title={g.title}
-                    titleAttr={g.title}
-                    meta={
-                      // The id and the size, the size on its own line when the
-                      // narrow card can't hold both: a cut-off id is no use.
-                      <span className="flex min-w-0 flex-wrap items-center gap-x-2">
-                        <span className="truncate font-mono">{g.game_id}</span>
-                        <span className="shrink-0 tabular-nums">
-                          {formatCollectionBytes(g.total_size_bytes)}
-                        </span>
+                <Link to={gamePath(g.game_id)} className="group block rounded-[0.875rem]">
+                  <span className="shelf-cover relative block aspect-square">
+                    {onConsole ? (
+                      <OnlineCover game={g} />
+                    ) : (
+                      <CollectionCover game={g} size={COVER_THUMB_PX} className="h-full" />
+                    )}
+                    {installedHere && (
+                      <span className="absolute bottom-2 start-2">
+                        <CoverTag tone="good">{tr("game_state_installed", undefined, "Installed")}</CoverTag>
                       </span>
-                    }
-                  />
+                    )}
+                  </span>
+                  <span className="mt-2.5 block truncate text-[0.8125rem] font-medium" title={g.title}>
+                    {g.title}
+                  </span>
+                  {g.total_size_bytes > 0 && (
+                    <span className="block text-[0.6875rem] tabular-nums text-[var(--color-muted)]">
+                      {formatCollectionBytes(g.total_size_bytes)}
+                    </span>
+                  )}
                 </Link>
               </li>
             );

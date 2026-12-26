@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useMemo } from "react";
-import { Gamepad2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router";
 
-import { PageHeader, WarningCard } from "../../components";
+import { WarningCard } from "../../components";
 import EditSessionBanner from "../../components/EditSessionBanner";
 import { playFor, useTrackedPlay } from "../../lib/trackedPlay";
 import { useLibraryScan } from "../../lib/useLibraryScan";
-import { useCollectionStore } from "../../state/collection";
+import { useStageScreen } from "../../lib/useStageScreen";
+import { collectionGames, useCollectionStore } from "../../state/collection";
 import { useConnectionStore } from "../../state/connection";
 import { useHiddenGamesStore } from "../../state/hiddenGames";
 import { useInstalledTitles } from "../../state/installedTitles";
@@ -15,8 +15,11 @@ import { refreshLibrary } from "../../state/library";
 import { usePlayTimeStore } from "../../state/playTime";
 import { useRunningTitleIds } from "../../state/runningApps";
 import CollectionScreen from "../Collection";
+import { COVER_THUMB_PX, CollectionCover } from "../Collection/CollectionCover";
 import { installedKindOf } from "../GameHub/installedKind";
 import { SmpNeededWarning, useSmpState } from "../GameHub/SmpNeeded";
+import { lastPlayedOn } from "../Home/PlayCard";
+import { recentGames } from "../Home/recentGamesFilter";
 import { legacyGamesLink } from "./gamesTab";
 import { recentlyPlayed, RecentlyPlayedStrip } from "./RecentlyPlayed";
 import { UnlinkedFiles } from "./UnlinkedFiles";
@@ -33,7 +36,6 @@ import { UnlinkedFiles } from "./UnlinkedFiles";
  * games where there is one.
  */
 export default function GamesScreen() {
-  const tr = useTr();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // An old link: the grid, filtered to what that view listed, and the link put away.
@@ -48,20 +50,38 @@ export default function GamesScreen() {
     setSearchParams(params, { replace: true });
   }, [searchParams, setSearchParams]);
 
+  const page = useRef<HTMLDivElement>(null);
+  useStageScreen(page);
+
+  // Not isolated: a dialog opened in here has to stand over the phone's bottom navigation.
   return (
-    <div className="app-page flex min-h-full flex-col">
-      <PageHeader
-        icon={Gamepad2}
-        title={tr("games_title", undefined, "Games")}
-        description={tr(
-          "games_grid_description2",
-          undefined,
-          "Every game you have, once each: your copies on this computer or a saved server, what the PS5 has installed, and the games on its drives. Filter by what is on the PS5; open a game for all its copies and actions.",
-        )}
-      />
-      <ConsoleNotes />
-      <CollectionScreen embedded />
-      <UnlinkedFiles />
+    <div ref={page} className="relative flex min-h-full flex-col">
+      <GamesGlow />
+      <div className="app-page flex flex-1 flex-col md:!pt-[calc(var(--under-row,0px)_+_1.25rem)]">
+        <CollectionScreen notes={<ConsoleNotes />} />
+        <UnlinkedFiles />
+      </div>
+    </div>
+  );
+}
+
+/** The light behind the top of the page, as on Home: the colours of the last game played on this
+ *  PS5, or else of the newest one there is. */
+function GamesGlow() {
+  const host = useConnectionStore((s) => s.host?.trim() ?? "");
+  const library = useCollectionStore((s) => s.library);
+  const lastSeen = usePlayTimeStore((s) => s.lastSeenByHost);
+  const game = useMemo(() => {
+    const games = collectionGames(library);
+    const last = host ? lastPlayedOn(lastSeen, host) : null;
+    return games.find((g) => g.game_id === last) ?? recentGames(games, "all", {}, 1)[0];
+  }, [library, lastSeen, host]);
+  const art = game && (game.local_cover || game.cover_url) ? game : null;
+  return (
+    <div className="homestage-glow" aria-hidden>
+      <div className={`homestage-wash ${art ? "has-art" : ""}`}>
+        {art && <CollectionCover game={art} size={COVER_THUMB_PX} />}
+      </div>
     </div>
   );
 }

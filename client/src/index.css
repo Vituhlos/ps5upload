@@ -53,8 +53,6 @@
   --font-sans:
     system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Noto Sans", Helvetica, Arial, sans-serif;
-  /* Big titles (src/display-font.css); the system face wherever that font isn't loaded. */
-  --font-display: Unbounded, var(--font-sans);
   /* Monospace gets a proper stack (paths, content-ids, kernel strings are
    * everywhere in this app) instead of the browser default. */
   --font-mono:
@@ -543,30 +541,200 @@ body {
   aspect-ratio: auto;
   background: none;
 }
-/* The share done, along the card's bottom edge. */
-.now-bar {
+/* ── Home's stage ─────────────────────────────────────────────────────────
+ * The last game, as wide as the page and without a frame: its picture stands on the end side and
+ * dissolves into the page on the other three, over a wide wash of its own colours. With no picture
+ * (nothing played yet, no PS5) the app's own accent lights the stage. */
+.homestage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  container-type: inline-size;
+}
+/* What stands over the picture's top (search and the bell, or a phone's greeting) stays readable. */
+.homestage::after {
+  content: "";
   position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 5px;
-  background: color-mix(in srgb, var(--color-text) 14%, transparent);
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 8.5rem;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--atmosphere-base) 88%, transparent), color-mix(in srgb, var(--atmosphere-base) 60%, transparent) 40%, transparent);
+  pointer-events: none;
 }
-.now-bar > span {
-  display: block;
+.homestage-wash,
+.homestage-art {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.homestage-wash {
+  inset: 0;
+  opacity: 0.85;
+  background:
+    radial-gradient(60% 90% at 78% 12%, color-mix(in srgb, var(--color-accent) 60%, transparent), transparent 72%),
+    radial-gradient(42% 70% at 38% 0%, color-mix(in srgb, #7c5cff 42%, transparent), transparent 75%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
+  mask-image: linear-gradient(to bottom, #000 35%, transparent);
+}
+[dir="rtl"] .homestage-wash {
+  transform: scaleX(-1);
+}
+.homestage-wash.has-art {
+  background: none;
+  opacity: 0.42;
+}
+.homestage-wash.has-art > * {
+  width: 100%;
   height: 100%;
-  border-start-end-radius: 999px;
-  border-end-end-radius: 999px;
-  background: var(--color-accent-bright);
-  transition: width 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  aspect-ratio: auto;
+  background: none;
+  filter: blur(56px) saturate(1.5);
+  transform: scale(1.3);
 }
-.now-bar > .is-unknown {
-  width: 35%;
-  animation: ps-soft-pulse 1.8s ease-in-out infinite;
+:root:is([data-theme="light"], [data-theme="peach"]) .homestage-wash {
+  opacity: 0.38;
+}
+.homestage-art {
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: min(66%, 60rem);
+  -webkit-mask-image: linear-gradient(to left, #000 38%, rgb(0 0 0 / 0.6) 62%, transparent 100%), linear-gradient(to bottom, #000 48%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 38%, rgb(0 0 0 / 0.6) 62%, transparent 100%), linear-gradient(to bottom, #000 48%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+[dir="rtl"] .homestage-art {
+  -webkit-mask-image: linear-gradient(to right, #000 38%, rgb(0 0 0 / 0.6) 62%, transparent 100%), linear-gradient(to bottom, #000 48%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 38%, rgb(0 0 0 / 0.6) 62%, transparent 100%), linear-gradient(to bottom, #000 48%, transparent 100%);
+}
+.homestage-art > * {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  background: none;
+  object-position: 50% 22%;
+}
+/* On a computer the stage starts at the window's top edge, under the row with the search: nothing cuts
+ * the picture off. Not while a notice stands between them, and once the page has scrolled the row
+ * gets a ground of its own. */
+@media (min-width: 768px) {
+  /* Over the picture only where there is one (lib/useStageScreen): a page that takes the whole
+     window (a phone as a controller) covers the row. */
+  main:has(> [data-stage]:not([inert])) > [data-top-row] {
+    position: relative;
+    z-index: 20;
+  }
+  main:not(:has(> :not([data-top-row], [data-screen], :empty))) > [data-stage] {
+    --under-row: calc(max(2.9rem, 52px) + var(--safe-top));
+    margin-top: calc(-1 * var(--under-row));
+  }
+  main:has(> [data-stage][data-scrolled]:not([inert])) > [data-top-row] {
+    background: color-mix(in srgb, var(--atmosphere-base) 78%, transparent);
+    backdrop-filter: blur(20px);
+  }
+}
+/* A phone: the picture takes the whole width, the words stand under it. */
+@container (max-width: 38rem) {
+  .homestage-art,
+  [dir="rtl"] .homestage-art {
+    width: 100%;
+    -webkit-mask-image: linear-gradient(to bottom, #000 30%, rgb(0 0 0 / 0.35) 62%, transparent 88%);
+    mask-image: linear-gradient(to bottom, #000 30%, rgb(0 0 0 / 0.35) 62%, transparent 88%);
+  }
+}
+/* With a picture the stage takes the height the page leaves; without one the rest of Home does. */
+.homestage:has(> .homestage-art) {
+  flex: 1 0 auto;
+}
+.homestage:not(:has(> .homestage-art)) ~ .homestage-rest {
+  flex: 1 0 auto;
+}
+/* The stage's one button, in the page's own ink: it reads on any picture. */
+.homestage-go {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: 999px;
+  background: var(--color-text);
+  padding: 0 1.75rem 0 1.375rem;
+  color: var(--atmosphere-base);
+  font-size: 1rem;
+  font-weight: 650;
+  transition: transform 140ms ease;
+}
+.homestage-go:hover {
+  transform: scale(1.03);
+}
+.homestage-go:active {
+  transform: scale(0.98);
+}
+.homestage-alt {
+  display: inline-grid;
+  min-width: 3rem;
+  min-height: 3rem;
+  place-items: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text) 13%, transparent);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  backdrop-filter: blur(14px);
+}
+.homestage-alt:hover {
+  background: color-mix(in srgb, var(--color-text) 21%, transparent);
+}
+/* A tool's screen: the same light, fainter. */
+.homestage-wash.is-quiet {
+  opacity: 0.5;
+}
+:root:is([data-theme="light"], [data-theme="peach"]) .homestage-wash.is-quiet {
+  opacity: 0.24;
+}
+/* The same light behind the top of Games, for the last game's colours. */
+.homestage-glow {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 24rem;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* On a phone the row with the console stands over it: the light starts softly under that. */
+@media (max-width: 767px) {
+  .homestage-glow {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 7rem);
+    mask-image: linear-gradient(to bottom, transparent, #000 7rem);
+  }
+}
+/* The shelf runs out softly where more games follow. */
+.shelf-more {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.25rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.25rem), transparent);
+}
+[dir="rtl"] .shelf-more {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2.25rem), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 2.25rem), transparent);
+}
+/* A game on Home's shelf: the cover alone, lifted when pointed at. */
+.shelf-cover {
+  overflow: hidden;
+  border-radius: 0.875rem;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms ease;
+}
+:is(a:hover, .group:hover button) > .shelf-cover {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 14px 30px rgb(0 0 0 / 0.34);
 }
 @media (prefers-reduced-motion: reduce) {
-  .now-bar > span {
+  .homestage-go,
+  .shelf-cover,
+  :is(a:hover, .group:hover button) > .shelf-cover {
+    transform: none;
     transition: none;
-    animation: none;
   }
 }
 /* A cover's name is mostly at its top: keep that part when the card is wider than it is tall. */
@@ -653,9 +821,7 @@ body {
 }
 .console-row.is-active {
   min-height: 3.5rem;
-  border-color: var(--glass-edge);
-  background: var(--color-surface-raised);
-  box-shadow: var(--edge-highlight), var(--shadow-1);
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
 }
 .console-row.is-drop {
   outline: 2px solid var(--color-accent);
@@ -862,8 +1028,13 @@ body {
   .shell-safe-x {
     padding-bottom: var(--safe-bottom);
   }
-  .shell-sidebar > :first-child {
-    height: 3.5rem;
+  /* The whole sidebar scrolls: Settings and Help standing still left the list two rows. */
+  .shell-sidebar {
+    overflow-y: auto;
+  }
+  .shell-sidebar > nav {
+    flex: none;
+    overflow: visible;
   }
 }
 
@@ -875,6 +1046,7 @@ body {
   background: var(--color-surface);
 }
 .nav-pill.active,
+.nav-pill[data-within],
 .nav-pill[aria-current="page"] {
   background: var(--color-pill);
   font-weight: 600;
@@ -883,6 +1055,7 @@ body {
   color: var(--color-muted);
 }
 .nav-pill.active .nav-pill-icon,
+.nav-pill[data-within] .nav-pill-icon,
 .nav-pill[aria-current="page"] .nav-pill-icon {
   color: var(--color-accent-bright);
 }
@@ -1442,6 +1615,8 @@ html[data-keyboard] [data-testid="activity-pill"] { display: none !important; }
    rows left room for about two files. */
 @media (min-width: 768px) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
   html[data-screen-bar] [data-top-row] {
+    min-height: 0;
+    border-bottom: 0;
     padding-top: var(--safe-top);
   }
   html[data-screen-bar] [data-top-row] > * { display: none; }
@@ -1606,6 +1781,7 @@ html[data-keyboard] [data-testid="activity-pill"] { display: none !important; }
  * [role="menu"], and [role="radiogroup"] get per-item targets via their
  * child [role="tab"/"menuitem"/"radio"] selectors below. */
 @media (pointer: coarse) {
+  .app-page summary,
   button:not([role="switch"]),
   [role="button"]:not([role="switch"]),
   [role="tab"],

@@ -24,11 +24,6 @@ test("Thanks & Support lists supporters most first, without amounts", async ({ p
   await expect(page.getByTestId("thanks-network-warning")).toContainText("Ethereum");
   await page.getByTestId("thanks-coin-btc").click();
   await expect(page.getByTestId("thanks-kofi")).toBeVisible();
-  // In the sidebar, right under Bug Report.
-  const nav = page.getByRole("navigation").first();
-  const bug = await nav.locator('a[href="/bug-report"]').boundingBox();
-  const thanksLink = await nav.locator('a[href="/thanks"]').boundingBox();
-  if (bug && thanksLink) expect(thanksLink.y).toBeGreaterThan(bug.y);
   if (process.env.THANKS_SHOT) {
     await page.setViewportSize({ width: 1280, height: 2000 });
     await page.screenshot({ path: process.env.THANKS_SHOT });

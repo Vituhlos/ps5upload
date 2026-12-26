@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRightLeft, CheckCircle2, CircleAlert, ShieldCheck } from "lucide-react";
+import { ChevronRight, CheckCircle2, CircleAlert, ShieldCheck } from "lucide-react";
 
-import { Button, Card, Checkbox, Input, Select, Spinner } from "../../components";
+import { Button, Checkbox, Input, Select, Spinner } from "../../components";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { profileInfo, savesList, type ProfileInfo, type SaveEntry } from "../../api/ps5";
 import { consoleAddr } from "../../lib/addr";
@@ -124,18 +124,22 @@ export default function MoveFromPs4() {
     });
 
   return (
-    <Card className="mb-4" data-testid="ps4-move">
+    <div className="-mt-2 mb-4" data-testid="ps4-move">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-2 text-start"
+        className="flex min-h-11 w-full items-center gap-2 rounded-md text-start"
         aria-expanded={open}
         data-testid="ps4-move-open"
       >
-        <ArrowRightLeft size={16} className="text-[var(--color-accent)]" />
-        <span className="flex-1 text-sm font-semibold">
+        <ChevronRight
+          size={16}
+          aria-hidden
+          className={`shrink-0 text-[var(--color-muted)] transition-transform rtl:rotate-180 ${open ? "rotate-90 rtl:rotate-90" : ""}`}
+        />
+        <span className="min-w-0 flex-1 text-base font-semibold">
           {tr("ps4move_title", undefined, "Move saves from a PS4")}
-          <span className="ms-2 rounded-full bg-[var(--color-surface-2)] px-2 py-0.5 text-[11px] font-normal text-[var(--color-muted)]">
+          <span className="inline-block rounded-full sm:ms-2 max-sm:block max-sm:w-fit bg-[var(--color-surface-2)] px-2 py-0.5 text-[11px] font-normal text-[var(--color-muted)]">
             {tr("ps4move_badge", undefined, "Experimental")}
           </span>
         </span>
@@ -283,7 +287,7 @@ export default function MoveFromPs4() {
         </div>
       )}
       {dialog}
-    </Card>
+    </div>
   );
 }
 

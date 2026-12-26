@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
-  Bug,
   ExternalLink,
   FileArchive,
   Image as ImageIcon,
@@ -203,7 +202,6 @@ function BugReportPage({ host }: { host: string }) {
       <div className="app-page flex-1">
         <div ref={top} className="grid w-full scroll-mt-4 gap-5">
           <PageHeader
-            icon={Bug}
             title={tr("bug_report_page_title", undefined, "Bug report")}
             description={tr(
               "br_page_desc",

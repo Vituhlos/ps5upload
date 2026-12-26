@@ -7,6 +7,7 @@ vi.mock("../../state/lang", () => ({
     () =>
     (key: string, vars?: Record<string, string | number> | string, fallback?: string) =>
       typeof vars === "string" ? vars : (fallback ?? key),
+  useLangStore: (pick: (s: { lang: string }) => unknown) => pick({ lang: "en" }),
 }));
 vi.mock("./ServersCard", () => ({ ServersCard: () => <div data-servers-card /> }));
 vi.mock("./HealthCard", () => ({ HealthCard: () => null }));
@@ -65,9 +66,21 @@ describe("Home", () => {
     Object.assign(init, was);
   });
 
-  it("shows the servers card exactly once, outside the empty-state boxes", () => {
-    // With no activity and no notifications, both cards show their empty state; the
-    // servers card used to ride inside that box and so appeared twice.
+  it("asks for a PS5 in Play's place while there is none", () => {
+    const init = useConnectionStore.getInitialState();
+    const was = { ...init };
+    Object.assign(init, { host: "" });
+    const fresh = html();
+    expect(fresh).toContain("Connect PS5");
+    expect(fresh).not.toContain('data-testid="home-play"');
+    Object.assign(init, { host: "192.168.1.100", engineStatus: "up", payloadStatus: "up", session: "connected" });
+    const ready = html();
+    expect(ready).not.toContain("Connect PS5");
+    expect(ready.indexOf('data-testid="home-play"')).toBeLessThan(ready.indexOf('data-testid="home-console"'));
+    Object.assign(init, was);
+  });
+
+  it("shows the servers card exactly once", () => {
     const out = html();
     expect(out.match(/data-servers-card/g)?.length).toBe(1);
   });

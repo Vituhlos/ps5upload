@@ -53,10 +53,6 @@ export interface TabbedShellProps<Id extends string> {
    *  Must be unique per shell instance to avoid id collisions when two
    *  shells mount under the same route tree. */
   idPrefix: string;
-  /** Title icon shown in the page header. Most screens want a fixed
-   *  icon regardless of tab — pass null if you'd rather use the active
-   *  tab's icon. */
-  titleIcon?: LucideIcon | null;
   /** i18n key for the page title (e.g. "logs", "payloads"). */
   titleKey: string;
   /** English fallback for the page title. */
@@ -71,6 +67,8 @@ export interface TabbedShellProps<Id extends string> {
   count?: number;
   /** An action in the header, on every tab (PageHeader's `right`). */
   right?: ReactNode;
+  /** Keep a single scrollable row when the panel has navigation of its own. */
+  compact?: boolean;
   /** Render the active tab's content. Called once per render with the
    *  active id; caller switches on id and returns the panel JSX. */
   renderPanel: (activeId: Id) => ReactNode;
@@ -96,13 +94,13 @@ function coerceTabId<Id extends string>(
 
 export default function TabbedShell<Id extends string>({
   idPrefix,
-  titleIcon,
   titleKey,
   titleFallback,
   tabs,
   defaultTab,
   count,
   right,
+  compact = false,
   renderPanel,
 }: TabbedShellProps<Id>) {
   const tr = useTr();
@@ -125,20 +123,16 @@ export default function TabbedShell<Id extends string>({
   );
 
   const activeTabMeta = tabs.find((t) => t.id === activeTab) ?? tabs[0];
-  // Title icon priority: explicit titleIcon > active tab's icon.
-  // When titleIcon=null is passed (caller opts into per-tab icon),
-  // fall through to the active tab's icon.
-  const IconForTitle = titleIcon ?? activeTabMeta.icon;
   const description = activeTabMeta.description;
 
   return (
     <div className={`app-page flex flex-col ${activeTabMeta.fill ? "h-full" : "min-h-full"}`}>
       <PageHeader
-        icon={IconForTitle}
         title={tr(titleKey, undefined, titleFallback)}
         count={count}
         description={description}
         right={right}
+        className={compact ? "mb-3!" : undefined}
       />
 
       {/* Tab strip — the shared chip look (active = white pill). The
@@ -151,7 +145,9 @@ export default function TabbedShell<Id extends string>({
       <div
         role="tablist"
         aria-label={tr(titleKey, undefined, titleFallback)}
-        className="mb-5 flex flex-wrap items-center gap-2"
+        className={compact
+          ? "mb-3 flex shrink-0 items-center gap-2 overflow-x-auto py-1 [&>button]:shrink-0 max-sm:[&>button]:px-3"
+          : "mb-5 flex flex-wrap items-center gap-2"}
       >
         {tabs.map(({ id, icon: Icon, key, fallback }) => {
           const isActive = id === activeTab;

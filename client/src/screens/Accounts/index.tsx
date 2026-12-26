@@ -5,7 +5,6 @@ import {
   CircleUserRound,
   Crop,
   Maximize2,
-  UserPen,
   Check,
   Copy,
   Info,
@@ -15,7 +14,6 @@ import {
 
 import {
   PageHeader,
-  Card,
   Button,
   ErrorCard,
   SuccessCard,
@@ -82,13 +80,13 @@ export default function AccountsScreen() {
   return (
     <div className="app-page">
       <PageHeader
-        icon={CircleUserRound}
         title={tr("accounts_title", undefined, "Accounts")}
-        description={tr(
+        compact
+        description={<span className="sr-only">{tr(
           "accounts_description",
           undefined,
           "The console's users and accounts: rename them, give an account its ID, change avatars, and set up Remote Play.",
-        )}
+        )}</span>}
       />
       <ConnectionGate require="payload">
         {/* key on addr so switching console fully resets per-console profile
@@ -121,7 +119,7 @@ function AccountsBody({ addr }: { addr: string }) {
   }, [refreshInfo]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {infoError && <ErrorCard title={infoError} onRetry={() => void refreshInfo()} />}
       <UsernameSection addr={addr} info={info} onChanged={refreshInfo} />
       <UserInfoBackup addr={addr} />
@@ -479,20 +477,15 @@ function UsernameSection({
 
   return (
     <div id={USERS_ANCHOR} className="scroll-mt-4">
-    <Card>
-      <div className="mb-1 flex items-center gap-2">
-        <UserPen size={16} className="text-[var(--color-accent)]" />
-        <h2 className="text-sm font-semibold">
-          {tr("accounts_users_title", undefined, "Users")}
-        </h2>
-      </div>
-      <p className="mb-4 text-xs text-[var(--color-muted)]">
+      <h2 className="mb-2 text-base font-semibold tracking-tight">
+        {tr("accounts_users_title", undefined, "Users")}
+      </h2>
+      <p className="sr-only">
         {tr(
           "profile.username.description2",
           "Each user on this PS5 with their name (16 characters at most), avatar and account ID. Click the picture to change the avatar.",
         )}
       </p>
-
       {info === null ? (
         // Still loading the first profile fetch. Showing the "No console
         // users" empty state here would briefly tell every connected user
@@ -510,7 +503,7 @@ function UsernameSection({
           )}
         />
       ) : (
-        <div className="card-flow">
+        <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
           {/* A user this app set an account ID for that the PS5 no longer lists (#971). */}
           <KeptUserGoneNote host={hostOf(addr)} knownUids={users.map((u) => u.uid)} />
           {users.map((u) => (
@@ -566,7 +559,6 @@ function UsernameSection({
           </div>
         </div>
       )}
-    </Card>
     </div>
   );
 }
@@ -707,7 +699,7 @@ function UserRow({
   }
 
   return (
-    <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
+    <div className="min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface-raised)] p-3 sm:p-4">
       {confirmDialog}
       <div className="flex items-center gap-2">
         <button
@@ -715,7 +707,7 @@ function UserRow({
           onClick={() => setAvatarOpen((v) => !v)}
           title={tr("profile.avatar.change", undefined, "Change avatar")}
           aria-expanded={avatarOpen}
-          className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-[var(--color-border)] bg-[var(--color-surface-2)] hover:ring-2 hover:ring-[var(--color-accent)]"
+          className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border border-[var(--color-border)] bg-[var(--color-surface-2)] hover:ring-2 hover:ring-[var(--color-accent)]"
         >
           {avatar ? (
             <img src={avatar} alt="" className="h-full w-full object-cover" />
@@ -724,7 +716,8 @@ function UserRow({
           )}
         </button>
         <input
-          className="min-w-0 flex-1 rounded-full border border-[var(--glass-edge)] bg-[var(--color-surface-raised)] px-2 py-1 text-sm"
+          className="min-h-11 min-w-0 flex-1 rounded-lg bg-[var(--color-surface)] px-2 py-1 text-base font-semibold"
+          aria-label={tr("profile.username.placeholder", "User name")}
           value={draft}
           maxLength={USER_NAME_MAX_BYTES}
           placeholder={tr("profile.username.placeholder", "User name")}
@@ -736,11 +729,6 @@ function UserRow({
             if (e.key === "Enter") void save();
           }}
         />
-        {slot?.activated && (
-          <Badge tone="good" variant="soft" size="md" icon={Check}>
-            {tr("profile.username.activated", "active")}
-          </Badge>
-        )}
         <Button
           variant="secondary"
           size="sm"
@@ -755,12 +743,17 @@ function UserRow({
           onClick={doDelete}
           disabled={deleting || signedIn}
           title={signedIn ? signedInText : tr("profile.username.deleteTitle", "Delete User")}
-          className="shrink-0 rounded-full border border-[var(--color-border)] p-1.5 text-[var(--color-warn)] hover:bg-[var(--color-surface-3)] disabled:opacity-50"
+          className="grid size-11 shrink-0 place-items-center rounded-full text-[var(--color-warn)] hover:bg-[var(--color-surface-3)] disabled:opacity-50"
         >
           {deleting ? <Spinner size={14} /> : <Trash2 size={14} />}
         </button>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+        {slot?.activated && (
+          <Badge tone="good" variant="soft" size="md" icon={Check}>
+            {tr("profile.username.activated", "active")}
+          </Badge>
+        )}
         <span className="font-mono text-[var(--color-muted)]" title={tr("profile.user_id", undefined, "User ID")}>
           {uidHex}
         </span>
@@ -829,7 +822,7 @@ function CopyableId({
       <button
         type="button"
         title={tr("copy", undefined, "Copy")}
-        className="text-[var(--color-muted)] hover:text-[var(--color-accent)]"
+        className="grid shrink-0 place-items-center text-[var(--color-muted)] hover:text-[var(--color-accent)] pointer-coarse:min-w-[44px]"
         onClick={() => {
           void writeClipboard(value).then((ok) => {
             if (!ok) return;
@@ -957,7 +950,7 @@ function AccountIdLine({
         {editingId ? (
           <>
             <input
-              className="w-52 rounded-full border border-[var(--glass-edge)] bg-[var(--color-surface-raised)] px-2 py-1 font-mono text-xs"
+              className="w-52 max-w-full rounded-full border border-[var(--glass-edge)] bg-[var(--color-surface-raised)] px-2 py-1 font-mono text-xs"
               value={idDraft}
               spellCheck={false}
               placeholder="0x0123456789abcdef"
@@ -1124,13 +1117,13 @@ function SlotRow({
   }
 
   return (
-    <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
-      <div className="flex items-center gap-2">
+    <div className="min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface-raised)] p-3 sm:p-4">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="w-12 shrink-0 text-xs tabular-nums text-[var(--color-muted)]">
           {tr("profile.username.slot", { n: slot }, `Slot ${slot}`)}
         </span>
         <input
-          className="min-w-0 flex-1 rounded-full border border-[var(--glass-edge)] bg-[var(--color-surface-raised)] px-2 py-1 text-sm"
+          className="min-h-11 min-w-0 flex-1 basis-24 rounded-lg bg-[var(--color-surface)] px-2 py-1 text-base font-semibold"
           value={draft}
           aria-label={tr("profile.username.slot_label", { n: slot }, "User name in slot {n}")}
           maxLength={USER_NAME_MAX_BYTES}

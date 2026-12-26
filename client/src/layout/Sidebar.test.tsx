@@ -70,17 +70,17 @@ async function withLists(
 }
 
 describe("Sidebar", () => {
-  it("shows every screen from the start, in its sections, and keeps More", () => {
+  it("shows its screens from the start, in two sections, with Settings and Help at the foot", () => {
     // safeStorage is mocked empty: a first run, nothing hidden.
     const html = render();
     expect(html).toContain('data-collapsed="false"');
-    for (const to of ["/home", "/send", "/workshop", "/files", "/games", "/console", "/settings"]) {
+    for (const to of ["/home", "/play", "/send", "/workshop", "/files", "/games", "/console", "/settings", "/faq"]) {
       expect(html).toContain(`href="${to}"`);
     }
-    expect(html).toContain("Files &amp; Storage");
-    expect(html).toContain('href="/more"');
-    // The old favorites hint is gone.
-    expect(html).not.toContain("Star screens in More");
+    expect(html).toContain("Games &amp; Content");
+    expect(html.indexOf('href="/settings"')).toBeGreaterThan(html.indexOf('href="/console-backup"'));
+    // Opened from the screens they belong to, not listed.
+    for (const to of ["/tasks", "/rooms", "/shell", "/bug-report"]) expect(html).not.toContain(`href="${to}"`);
   });
 
   it("offers to hide each screen but Home", () => {
@@ -103,36 +103,28 @@ describe("Sidebar", () => {
   });
 
   it("leaves hidden screens out and says how many, with the way back", async () => {
-    const Hidden = await withLists(["/cheats", "/shell"], []);
+    // A screen the sidebar never lists (Shell) is not counted as hidden from it.
+    const Hidden = await withLists(["/cheats", "/workshop", "/shell"], []);
     const html = render(<Hidden />);
     expect(html).not.toContain('href="/cheats"');
-    expect(html).not.toContain('href="/shell"');
+    expect(html).not.toContain('href="/workshop"');
     expect(html).toContain('href="/games"');
     expect(html).toContain("2 hidden");
+    expect(html).toContain('href="/more"');
   });
 
-  it("pins Bug report right under Home, outside the sections, with no way to hide it", async () => {
-    const html = render();
-    const home = html.indexOf('href="/home"');
-    const report = html.indexOf('href="/bug-report"');
-    const firstSection = html.indexOf("<section");
-    expect(home).toBeGreaterThan(-1);
-    expect(report).toBeGreaterThan(home);
-    expect(report).toBeLessThan(firstSection);
-    expect(html).not.toContain('aria-label="Hide Bug report from the sidebar"');
-    // Hidden by an older version: it stays, and is not counted as hidden.
-    const Old = await withLists(["/bug-report"], ["nav_section_diagnostics"]);
-    const old = render(<Old />);
-    expect(old).toContain('href="/bug-report"');
-    expect(old).not.toContain("1 hidden");
+  it("shows the screen another one belongs to as open", () => {
+    const at = (path: string) => renderToStaticMarkup(<MemoryRouter initialEntries={[path]}><Sidebar /></MemoryRouter>);
+    expect(at("/shared-folders")).toMatch(/<a(?=[^>]*href="\/files")(?=[^>]*data-within)/);
+    expect(at("/games")).not.toContain("data-within");
   });
 
   it("folds a closed section away but keeps its header", async () => {
-    const Folded = await withLists([], ["nav_section_diagnostics"]);
+    const Folded = await withLists([], ["nav_section_console"]);
     const html = render(<Folded />);
-    expect(html).toContain("Diagnostics");
-    expect(html).toMatch(/aria-expanded="false"[^>]*>(?:(?!<\/button>).)*Diagnostics/);
-    expect(html).not.toContain('href="/logs"');
+    expect(html).toContain("Console");
+    expect(html).toMatch(/aria-expanded="false"[^>]*>(?:(?!<\/button>).)*Console/);
+    expect(html).not.toContain('href="/files"');
     expect(html).toContain('href="/games"');
   });
 
@@ -145,13 +137,13 @@ describe("Sidebar", () => {
     expect(html).not.toContain('aria-label="Pin Home"');
   });
 
-  it("shows pinned screens in pin order under Home and Bug report, and only there", async () => {
+  it("shows pinned screens in pin order under Home and Play, and only there", async () => {
     const Pinned = await withLists([], [], ["/cheats", "/files"]);
     const html = render(<Pinned />);
     const group = html.slice(html.indexOf('data-testid="nav-pinned"'));
     const groupEnd = group.indexOf("</section>");
     const inGroup = group.slice(0, groupEnd);
-    expect(html.indexOf('href="/bug-report"')).toBeLessThan(html.indexOf('data-testid="nav-pinned"'));
+    expect(html.indexOf('href="/play"')).toBeLessThan(html.indexOf('data-testid="nav-pinned"'));
     expect(inGroup).toContain(">Pinned<");
     expect(inGroup.indexOf('href="/cheats"')).toBeLessThan(inGroup.indexOf('href="/files"'));
     expect(inGroup).toContain('aria-label="Unpin Cheats"');
@@ -164,7 +156,7 @@ describe("Sidebar", () => {
   });
 
   it("shows a pinned screen that is hidden in Pinned only, and does not count it hidden", async () => {
-    const Both = await withLists(["/cheats", "/shell"], [], ["/cheats"]);
+    const Both = await withLists(["/cheats", "/workshop"], [], ["/cheats"]);
     const html = render(<Both />);
     expect(html.split('href="/cheats"').length - 1).toBe(1);
     const group = html.slice(html.indexOf('data-testid="nav-pinned"'));

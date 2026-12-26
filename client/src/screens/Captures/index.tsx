@@ -28,7 +28,6 @@ export default function CapturesScreen() {
   const tabs = (
     <>
       <PageHeader
-        icon={ImageIcon}
         title={tr("captures", undefined, "Screenshots & clips")}
       />
       <Tabs

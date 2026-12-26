@@ -123,7 +123,7 @@ export function MakeCard({
   return (
     <Card padded={false} className="p-3.5 sm:p-4">
       <div className="flex flex-col gap-2 text-sm">
-        <div className="font-medium">{tr("fpkg.card.make", undefined, "② What to make")}</div>
+        <div className="font-semibold tracking-tight">{tr("fpkg.card.make", undefined, "② What to make")}</div>
         {forNext && <NextGameNote />}
         <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3 sm:gap-2" role="radiogroup" data-testid="make-choice">
           {tiles.map((t) => {
@@ -157,9 +157,12 @@ export function MakeCard({
             );
           })}
         </div>
-        <div className="text-xs leading-relaxed text-[var(--color-muted)]" data-testid="make-body">
-          {chosen.body}
-        </div>
+        <details className="text-xs text-[var(--color-muted)]">
+          <summary className="cursor-pointer py-1">{tr("library_details", "Details")}</summary>
+          <div className="leading-relaxed" data-testid="make-body">
+            {chosen.body}
+          </div>
+        </details>
         {!forNext && <div className="text-xs text-[var(--color-muted)]">
           {archive
             ? tr("fpkg.make.archive_later", undefined, "An archive is looked at after it is unpacked, so no choice is marked here.")

@@ -1,4 +1,4 @@
-import BrowserFilePicker from "./BrowserFilePicker";
+import { BrowserFileHint, useBrowserFilePicker } from "./BrowserFilePicker";
 import { UploadElsewhereDialog } from "./UploadElsewhereDialog";
 import { canSaveFolder, cleanFolder, readUploadFolders, removeUploadFolder, saveUploadFolder } from "../../lib/uploadFolders";
 import { splitUploadFolder } from "../../lib/uploadDest";
@@ -79,7 +79,7 @@ import { hostOf } from "../../lib/addr";
 import { Modal } from "../../components/Modal";
 import { pushNotification } from "../../state/notifications";
 import { useRosterStore } from "../../state/roster";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { gamePath, hasTitleId } from "../../lib/gamePage";
 import {
   PageHeader,
@@ -107,7 +107,7 @@ import { localFs } from "../../api/localFs";
 import FfpkgInspectorPanel from "./FfpkgInspectorPanel";
 import FolderDiffPanel from "./FolderDiffPanel";
 import { AddSources } from "../../components/AddSources";
-import { convertFirstState } from "../../lib/convertFirst";
+import { convertFirstState, takeHandOver } from "../../lib/convertFirst";
 import { isRemotePath } from "../../lib/remotePath";
 import { useUploadSettingsStore } from "../../state/uploadSettings";
 import { useUploadQueueStore } from "../../state/uploadQueue";
@@ -381,30 +381,7 @@ export default function UploadScreen({
         setDropActive(false);
       } else if (e.payload.type === "drop") {
         setDropActive(false);
-        const paths = e.payload.paths ?? [];
-        const first = paths[0];
-        if (!first) return;
-        // Several at once (or onto a list already started) go to the review list; one is
-        // picked as always. A .pkg is a "pkg" source: uploaded, then installed.
-        if (paths.length > 1 || useUploadBatch.getState().rows.length > 0) {
-          const kinds = await Promise.all(paths.map((p) => pathKind(p)));
-          if (cancelled) return;
-          addToBatch(
-            paths
-              .map((p, i) => ({
-                path: p,
-                isDir: kinds[i] === "folder",
-                ok: kinds[i] === "folder" || kinds[i] === "file",
-              }))
-              .filter((x) => x.ok)
-              .map(({ path, isDir }) => ({ path, isDir })),
-          );
-          return;
-        }
-        const kind = await pathKind(first);
-        if (cancelled) return;
-        if (kind === "folder") await pickFolder(first);
-        else if (kind === "file") await pickFile(first);
+        await latestTake.current(e.payload.paths ?? [], () => cancelled);
       }
     });
     p.then((fn) => {
@@ -419,7 +396,49 @@ export default function UploadScreen({
       cancelled = true;
       if (unlisten) safeUnlisten(unlisten);
     };
-  }, [pickFile, pickFolder]);
+  }, []);
+
+  /** Paths dropped on this screen, or handed over from Home. Several at once (or onto a list
+   *  already started) go to the review list; one is picked as always. A .pkg is a "pkg" source:
+   *  uploaded, then installed. `gone` says the screen left while the paths were looked at. */
+  const takePaths = async (paths: string[], gone: () => boolean) => {
+    const first = paths[0];
+    if (!first) return;
+    if (paths.length > 1 || useUploadBatch.getState().rows.length > 0) {
+      const kinds = await Promise.all(paths.map((p) => pathKind(p)));
+      if (gone()) return;
+      addToBatch(
+        paths
+          .map((p, i) => ({
+            path: p,
+            isDir: kinds[i] === "folder",
+            ok: kinds[i] === "folder" || kinds[i] === "file",
+          }))
+          .filter((x) => x.ok)
+          .map(({ path, isDir }) => ({ path, isDir })),
+      );
+      return;
+    }
+    const kind = await pathKind(first);
+    if (gone()) return;
+    if (kind === "folder") await pickFolder(first);
+    else if (kind === "file") await pickFile(first);
+  };
+
+  const latestTake = useRef(takePaths);
+  useEffect(() => {
+    latestTake.current = takePaths;
+  });
+
+  // Files dropped on Home, taken once: this runs again each time the screen is shown again.
+  const location = useLocation();
+  useEffect(() => {
+    const dropped = (location.state as { droppedPaths?: string[] } | null)?.droppedPaths;
+    if (!dropped?.length || !takeHandOver(`${location.key}:drops`)) return;
+    window.history.replaceState({}, "");
+    void latestTake.current(dropped, () => false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
 
   /** Start or extend the review list; a single source picked before joins it. */
   const addToBatch = (entries: BatchEntry[]) => {
@@ -1217,7 +1236,6 @@ export default function UploadScreen({
       )}
       {!embedded && (
         <PageHeader
-          icon={UploadIcon}
           title={tr("upload", undefined, "Upload")}
           description={tr(
             "upload_description",
@@ -1229,17 +1247,12 @@ export default function UploadScreen({
 
       <PayloadReadinessBanner />
 
-      {!isTauriEnv() && (
-        <BrowserFilePicker
-          onFiles={(paths) => {
-            if (paths.length === 1 && !source && batchRows.length === 0)
-              void pickFile(paths[0]);
-            else addToBatch(paths.map((path) => ({ path, isDir: false })));
-          }}
-        />
-      )}
-
       <Step1Picker
+        onBrowserFiles={(paths) => {
+          if (paths.length === 1 && !source && batchRows.length === 0)
+            void pickFile(paths[0]);
+          else addToBatch(paths.map((path) => ({ path, isDir: false })));
+        }}
         active={!source}
         compact={!!source || batchRows.length > 0}
         dropActive={dropActive}
@@ -1448,6 +1461,7 @@ interface UploadIntent {
 // ─── Step 1: picker ────────────────────────────────────────────────────────
 
 function Step1Picker({
+  onBrowserFiles,
   active,
   compact = false,
   dropActive,
@@ -1457,6 +1471,7 @@ function Step1Picker({
   onScanFolder,
   otherWays,
 }: {
+  onBrowserFiles: (paths: string[]) => void;
   active: boolean;
   /** Something is chosen already: one slim row (still a drop target, still adds more), so
    *  what was chosen and its buttons sit near the top of the window. */
@@ -1482,18 +1497,21 @@ function Step1Picker({
         undefined,
         "Drop or choose packages, games, disk images, archives or any file",
       );
+  const browser = !isTauriEnv();
+  const { picker, stage } = useBrowserFilePicker({ onFiles: onBrowserFiles });
   const otherWaysRow = otherWays && (
     <div
       className={clsx(
-        "relative flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-muted)]",
-        compact ? "" : "mt-2 justify-center",
+        "relative flex flex-wrap items-center gap-1 text-xs text-[var(--color-muted)]",
+        compact ? "" : "mt-1 justify-center",
       )}
     >
-      <span>{tr("upload_other_ways", undefined, "Or install a package:")}</span>
+      <span className="sr-only">{tr("upload_other_ways", undefined, "Or install a package:")}</span>
       <Button
         size="sm"
         variant="ghost"
-        leftIcon={<Link2 size={12} />}
+        className="max-w-full whitespace-normal! px-2!"
+        leftIcon={<Link2 size={15} />}
         onClick={() => window.dispatchEvent(new CustomEvent(OPEN_FOLD, { detail: "send-more" }))}
       >
         {tr("send_choice_link_btn", undefined, "From a link")}
@@ -1501,23 +1519,40 @@ function Step1Picker({
       <Button
         size="sm"
         variant="ghost"
-        leftIcon={<HardDrive size={12} />}
+        className="max-w-full whitespace-normal! px-2!"
+        leftIcon={<HardDrive size={15} />}
         onClick={() => window.dispatchEvent(new CustomEvent(OPEN_FOLD, { detail: "send-on-ps5" }))}
       >
         {tr("send_choice_drive_btn", undefined, "On the PS5 or USB")}
       </Button>
     </div>
   );
+  const sources = (
+    <AddSources
+      purpose="upload"
+      primary={!browser}
+      onFiles={onFiles}
+      onFolders={onFolders}
+      onRemote={onRemote}
+      onScanFolder={onScanFolder}
+    />
+  );
   return (
     <section
       data-testid="send-drop"
+      onDragOver={browser ? (e) => e.preventDefault() : undefined}
+      onDrop={browser ? (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        void stage(Array.from(e.dataTransfer.files));
+      } : undefined}
       data-compact={compact ? "true" : undefined}
       className={clsx(
         // A soft dashed glass well: the drop target reads as a place, not a form field. Kept
         // modest (users found the tall well pushed the buttons below the fold), and a slim row
         // once something is chosen.
-        "relative mb-4 overflow-hidden rounded-[var(--radius-panel)] border-2 border-dashed transition-colors",
-        compact ? "px-3 py-2" : "px-4 py-5 text-center sm:px-6",
+        "relative mb-3 rounded-[var(--radius-panel)] border border-dashed transition-colors",
+        compact ? "px-3 py-2" : "px-3 pt-4 pb-2 text-center sm:px-6",
         dropActive
           ? "border-[var(--color-accent-bright)] bg-[var(--color-accent-soft)]"
           : "border-[var(--color-border-strong)] bg-[var(--color-surface)]",
@@ -1526,7 +1561,7 @@ function Step1Picker({
     >
       <div
         aria-hidden
-        className="dot-texture pointer-events-none absolute inset-0 opacity-60"
+        className="dot-texture pointer-events-none absolute inset-0 rounded-[inherit] opacity-40"
       />
       {compact ? (
         <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -1536,65 +1571,62 @@ function Step1Picker({
           </div>
           {/* Drag-drop needs no choice at all (it stats the path and works out what it is);
               the ▾ on each button picks from a saved server instead. */}
-          <AddSources
-            purpose="upload"
-            className="justify-start!"
-            onFiles={onFiles}
-            onFolders={onFolders}
-            onRemote={onRemote}
-            onScanFolder={onScanFolder}
-          />
+          {browser && picker}
+          {sources}
           {otherWaysRow}
         </div>
       ) : (
         <>
-          <div className="relative flex items-center justify-center gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[var(--glass-edge)] bg-[var(--color-surface-raised)] text-[var(--color-accent-bright)] shadow-[var(--edge-highlight),var(--shadow-1)]">
-              <UploadIcon size={18} aria-hidden />
-            </div>
-            <div className="text-start text-sm font-semibold tracking-[-0.01em] sm:text-base">
+          <div className="relative flex flex-col items-center gap-3">
+            <UploadIcon size={28} aria-hidden className="text-[var(--color-accent-bright)]" />
+            <div className="max-w-[42ch] text-base font-semibold leading-snug tracking-tight text-balance sm:text-lg">
               {title}
             </div>
-          </div>
-          <AddSources
-            purpose="upload"
-            className="relative mt-3"
-            onFiles={onFiles}
-            onFolders={onFolders}
-            onRemote={onRemote}
-            onScanFolder={onScanFolder}
-          />
-          {/* What each kind becomes: the drop zone is the page's one way in, so it says it
-              all — in two columns where there is room, to keep the well short. */}
-          <ul
-            className="relative mx-auto mt-3 grid max-w-3xl gap-x-6 gap-y-0.5 text-start text-xs leading-snug text-[var(--color-muted)] sm:grid-cols-2"
-            data-testid="send-drop-kinds"
-          >
-            {(
-              [
-                ["upload_drop_kind_pkg", "Packages (.pkg, .fpkg): installed as a game, update or DLC, streamed from here or uploaded first."],
-                ["upload_drop_kind_game", "Game folders and game dumps: copied to the PS5; they can go on the home screen."],
-                ["upload_drop_kind_image", "Disk images (.exfat, .ffpkg, .ffpfs, .ffpfsc): copied to the PS5; they can be mounted."],
-                ["upload_drop_kind_archive", "Archives (.zip, .7z, .rar, .tar, .tar.zst, .tar.gz, .tar.xz, .tar.bz2, .zst): unpacked onto the PS5, or sent as they are — you choose."],
-                ["upload_drop_kind_other", "Any other file or folder: copied as it is."],
-              ] as const
-            ).map(([key, text]) => (
-              <li key={key} className="flex gap-2">
-                <span aria-hidden className="text-[var(--color-accent-bright)]">
-                  •
+            {browser && picker}
+            <div className={browser ? "flex w-full flex-wrap items-center justify-center gap-2 border-t border-[var(--color-border)] pt-3" : "w-full"}>
+              {browser && (
+                <span className="text-xs font-medium text-[var(--color-muted)]">
+                  {tr("save_backup_on_server", "On the server")}
                 </span>
-                <span className="min-w-0">{tr(key, undefined, text)}</span>
-              </li>
-            ))}
-          </ul>
+              )}
+              {sources}
+            </div>
+          </div>
           {otherWaysRow}
-          <p className="relative mx-auto mt-2 max-w-xl text-xs leading-snug text-[var(--color-muted)]">
-            {tr(
-              "upload_picker_from_ps5_hint",
-              undefined,
-              "Copying from another PS5? Select the files in File System and choose Send to another console.",
-            )}
-          </p>
+          <details className="relative mx-auto max-w-3xl text-xs text-[var(--color-muted)]">
+            <summary className="cursor-pointer py-2">{tr("drive_how", "How it works")}</summary>
+            {browser && <BrowserFileHint />}
+            {/* What each kind becomes: the drop zone is the page's one way in, so it says it
+                all — in two columns where there is room, to keep the well short. */}
+            <ul
+              className="relative mx-auto mt-3 grid max-w-3xl gap-x-6 gap-y-0.5 text-start text-xs leading-snug text-[var(--color-muted)] sm:grid-cols-2"
+              data-testid="send-drop-kinds"
+            >
+              {(
+                [
+                  ["upload_drop_kind_pkg", "Packages (.pkg, .fpkg): installed as a game, update or DLC, streamed from here or uploaded first."],
+                  ["upload_drop_kind_game", "Game folders and game dumps: copied to the PS5; they can go on the home screen."],
+                  ["upload_drop_kind_image", "Disk images (.exfat, .ffpkg, .ffpfs, .ffpfsc): copied to the PS5; they can be mounted."],
+                  ["upload_drop_kind_archive", "Archives (.zip, .7z, .rar, .tar, .tar.zst, .tar.gz, .tar.xz, .tar.bz2, .zst): unpacked onto the PS5, or sent as they are — you choose."],
+                  ["upload_drop_kind_other", "Any other file or folder: copied as it is."],
+                ] as const
+              ).map(([key, text]) => (
+                <li key={key} className="flex gap-2">
+                  <span aria-hidden className="text-[var(--color-accent-bright)]">
+                    •
+                  </span>
+                  <span className="min-w-0">{tr(key, undefined, text)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="relative mx-auto mt-2 max-w-xl text-xs leading-snug text-[var(--color-muted)]">
+              {tr(
+                "upload_picker_from_ps5_hint",
+                undefined,
+                "Copying from another PS5? Select the files in File System and choose Send to another console.",
+              )}
+            </p>
+          </details>
         </>
       )}
     </section>

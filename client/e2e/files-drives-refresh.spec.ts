@@ -113,8 +113,8 @@ test("Refresh in Files reads the drives' free space again, and Volumes shows the
 
   // Volumes shows that reading, and its own Refresh a newer one.
   const primary = page.getByRole("navigation", { name: "Primary" });
-  await primary.getByRole("link", { name: "Volumes", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Volumes" })).toBeVisible();
+  await primary.getByRole("link", { name: "Storage", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Storage" })).toBeVisible();
   await expect(main.getByText("163 GiB free of 670 GiB")).toBeVisible();
   fake.freeBytes = 150 * GIB;
   await main.getByRole("button", { name: "Refresh", exact: true }).click();
@@ -126,7 +126,7 @@ test("Refresh in Files reads the drives' free space again, and Volumes shows the
   await expect(dataChip(page)).not.toContainText("163");
 
   // And a screen that comes back into view asks again by itself.
-  await primary.getByRole("link", { name: "Volumes", exact: true }).click();
+  await primary.getByRole("link", { name: "Storage", exact: true }).click();
   await expect(main.getByText("150 GiB free of 670 GiB")).toBeVisible();
   fake.freeBytes = 140 * GIB;
   await primary.getByRole("link", { name: "Files", exact: true }).click();

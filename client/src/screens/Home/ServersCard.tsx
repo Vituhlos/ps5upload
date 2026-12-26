@@ -96,6 +96,8 @@ export function ServersCard() {
     if (!loaded) void load().catch(() => {});
   }, [loaded, load]);
 
+  // The first server is added in Shared Folders; Home lists the ones there are.
+  if (connections.length === 0) return null;
   return (
     <ServersCardView
       connections={connections}

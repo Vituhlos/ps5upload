@@ -56,7 +56,15 @@ function powerFailed(kind: PowerKind): string {
   return trStatic("power_standby_failed", "PS5 rest mode failed");
 }
 
-export default function PowerControl({ host }: { host: string }) {
+export default function PowerControl({
+  host,
+  compact = false,
+}: {
+  host: string;
+  /** Only sleep, restart and shut down, with no card around them, while the helper that does them
+   *  answers (Home's console card, which has its own way to wake a sleeping console). */
+  compact?: boolean;
+}) {
   const tr = useTr();
   const [runBusy, setBusy] = useState<null | "reboot" | "shutdown" | "standby">(null);
   const [last, setLast] = useState<PowerControlAck | null>(null);
@@ -230,57 +238,34 @@ export default function PowerControl({ host }: { host: string }) {
     }
   }
 
-  return (
-    <section className="surface-panel px-5 py-4">
-      {confirmDialogNode}
-      <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
-        <Power size={15} className="text-[var(--color-accent-bright)]" />
-        {tr("power_control_title", undefined, "PS5 power")}
-        {power !== "awake" ? (
-          <span className="ms-auto text-xs font-normal text-[var(--color-muted)]">
-            {asleep
-              ? tr("status_ps5_rest_mode", undefined, "In rest mode")
-              : tr("status_ps5_not_answering", undefined, "Not answering")}
-          </span>
-        ) : null}
-      </div>
-      {power !== "awake" && onTailnet ? (
-        <p className="mb-2 text-xs text-[var(--color-muted)]" data-testid="power-wake-tailnet-note">
-          {tr(
-            "power_wake_tailnet_note",
-            undefined,
-            "Away from home? A PS5 in rest mode is off Tailscale, so it can only be woken from its home network.",
-          )}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap items-center gap-2">
-        {/* Only when it can actually work: the console is asleep and a wake
-            credential is stored. Every other state hides it rather than
-            offer a button that does nothing. */}
-        {ui.showWakeButton ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => void runWake()}
-            disabled={busy !== null}
-            leftIcon={
-              busy === "wake" ? <Spinner size={12} tone="inherit" /> : <Power size={12} />
-            }
-            title={
-              ui.canSignIn
-                ? tr("power_wake_signin_hint", undefined,
-                    "Wakes the console and signs in to your user, so it comes up on the home screen instead of user-select.")
-                : tr("power_wake_hint", undefined,
-                    "Wakes the console over Sony's discovery protocol. Requires Remote Play enabled on the console.")
-            }
-          >
-            {busy === "wake" && ui.canSignIn
-              ? tr("power_action_wake_signin_busy", undefined, "Waking & signing in…")
-              : ui.canSignIn
-                ? tr("power_action_wake_signin", undefined, "Wake & sign in")
-                : tr("power_action_wake", undefined, "Wake")}
-          </Button>
-        ) : null}
+  // Only when it can actually work: the console is asleep and a wake credential is stored. Every
+  // other state hides it rather than offer a button that does nothing.
+  const wake = ui.showWakeButton ? (
+    <Button
+      variant="secondary"
+      size="sm"
+      onClick={() => void runWake()}
+      disabled={busy !== null}
+      leftIcon={
+        busy === "wake" ? <Spinner size={12} tone="inherit" /> : <Power size={12} />
+      }
+      title={
+        ui.canSignIn
+          ? tr("power_wake_signin_hint", undefined,
+              "Wakes the console and signs in to your user, so it comes up on the home screen instead of user-select.")
+          : tr("power_wake_hint", undefined,
+              "Wakes the console over Sony's discovery protocol. Requires Remote Play enabled on the console.")
+      }
+    >
+      {busy === "wake" && ui.canSignIn
+        ? tr("power_action_wake_signin_busy", undefined, "Waking & signing in…")
+        : ui.canSignIn
+          ? tr("power_action_wake_signin", undefined, "Wake & sign in")
+          : tr("power_action_wake", undefined, "Wake")}
+    </Button>
+  ) : null;
+  const actions = (
+    <>
         <Button
           variant="secondary"
           size="sm"
@@ -303,7 +288,7 @@ export default function PowerControl({ host }: { host: string }) {
             )
           }
           disabled={busy !== null || asleep}
-          title={helperActionTitle}
+          title={helperActionTitle ?? (compact ? tr("power_action_standby", undefined, "Rest mode") : undefined)}
         >
           {tr("power_action_standby", undefined, "Rest mode")}
         </Button>
@@ -329,7 +314,7 @@ export default function PowerControl({ host }: { host: string }) {
             )
           }
           disabled={busy !== null || asleep}
-          title={helperActionTitle}
+          title={helperActionTitle ?? (compact ? tr("power_action_reboot", undefined, "Restart") : undefined)}
         >
           {tr("power_action_reboot", undefined, "Restart")}
         </Button>
@@ -355,10 +340,83 @@ export default function PowerControl({ host }: { host: string }) {
             )
           }
           disabled={busy !== null || asleep}
-          title={helperActionTitle}
+          title={helperActionTitle ?? (compact ? tr("power_action_shutdown", undefined, "Shut down") : undefined)}
         >
           {tr("power_action_shutdown", undefined, "Shut down")}
         </Button>
+    </>
+  );
+  const result = (
+    <>
+      {last && (
+        <div className="mt-2 flex items-start gap-1.5 text-xs">
+          <CheckCircle2
+            size={11}
+            className="mt-0.5 shrink-0 text-[var(--color-good)]"
+          />
+          <span className="text-[var(--color-muted)]">
+            {last.action ?? "ok"}
+            {last.err && ` — ${last.err}`}
+          </span>
+        </div>
+      )}
+      {(error || wakeCtl.error) && (
+        <div className="mt-2 flex items-start gap-1.5 text-xs text-[var(--color-bad)]">
+          <AlertTriangle size={11} className="mt-0.5 shrink-0" />
+          <span>{error || wakeCtl.error}</span>
+        </div>
+      )}
+    </>
+  );
+
+  if (compact) {
+    // Just gone to sleep, with the card still showing it as connected: waking it is what is left.
+    if (asleep && rt.payloadStatus === "up" && wake)
+      return (
+        <div data-testid="home-power">
+          {wake}
+          {result}
+        </div>
+      );
+    if (asleep || (power === "offline" && rt.payloadStatus !== "up")) return null;
+    return (
+      <div data-testid="home-power">
+        {confirmDialogNode}
+        {/* Icons alone, each with its word as its name: the question each one asks says it in full. */}
+        <div className="flex items-center gap-1 [&>button]:h-9 [&>button]:min-h-0 [&>button]:w-9 [&>button]:!rounded-full [&>button]:!border-transparent [&>button]:!bg-transparent [&>button]:!p-0 [&>button]:!shadow-none [&>button:hover]:!bg-[color-mix(in_srgb,var(--color-text)_10%,transparent)] [&>button>span]:sr-only [&>button>svg]:h-[1.0625rem] [&>button>svg]:w-[1.0625rem] [@media(pointer:coarse)]:[&>button]:h-11 [@media(pointer:coarse)]:[&>button]:w-11">
+          {actions}
+        </div>
+        {result}
+      </div>
+    );
+  }
+
+  return (
+    <section className="surface-panel px-5 py-4">
+      {confirmDialogNode}
+      <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
+        <Power size={15} className="text-[var(--color-accent-bright)]" />
+        {tr("power_control_title", undefined, "PS5 power")}
+        {power !== "awake" ? (
+          <span className="ms-auto text-xs font-normal text-[var(--color-muted)]">
+            {asleep
+              ? tr("status_ps5_rest_mode", undefined, "In rest mode")
+              : tr("status_ps5_not_answering", undefined, "Not answering")}
+          </span>
+        ) : null}
+      </div>
+      {power !== "awake" && onTailnet ? (
+        <p className="mb-2 text-xs text-[var(--color-muted)]" data-testid="power-wake-tailnet-note">
+          {tr(
+            "power_wake_tailnet_note",
+            undefined,
+            "Away from home? A PS5 in rest mode is off Tailscale, so it can only be woken from its home network.",
+          )}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        {wake}
+        {actions}
       </div>
 
       {/* Restart the home screen (13.0.7): goes through the helper, like the three above, so not
@@ -382,24 +440,7 @@ export default function PowerControl({ host }: { host: string }) {
           ui={ui}
         />
       ) : null}
-      {last && (
-        <div className="mt-2 flex items-start gap-1.5 text-xs">
-          <CheckCircle2
-            size={11}
-            className="mt-0.5 shrink-0 text-[var(--color-good)]"
-          />
-          <span className="text-[var(--color-muted)]">
-            {last.action ?? "ok"}
-            {last.err && ` — ${last.err}`}
-          </span>
-        </div>
-      )}
-      {(error || wakeCtl.error) && (
-        <div className="mt-2 flex items-start gap-1.5 text-xs text-[var(--color-bad)]">
-          <AlertTriangle size={11} className="mt-0.5 shrink-0" />
-          <span>{error || wakeCtl.error}</span>
-        </div>
-      )}
+      {result}
     </section>
   );
 }

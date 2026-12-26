@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Cable, Plus, Radar } from "lucide-react";
+import { Plus, Radar } from "lucide-react";
 
 import { Button, PageHeader } from "../../../components";
 import { useTr } from "../../../state/lang";
@@ -139,13 +139,13 @@ export default function ConsolesScreen() {
   return (
     <div className="app-page">
       <PageHeader
-        icon={Cable}
         title={tr("cs_title", undefined, "Consoles")}
-        description={tr(
+        className="mb-3!"
+        description={<span className="max-sm:sr-only">{tr(
           "cs_description",
           undefined,
           "Your PS5s: how each one is doing, how this device reaches it, and who may use it.",
-        )}
+        )}</span>}
         right={
           profiles.length > 0 ? (
             <Button variant="primary" leftIcon={<Plus size={14} />} onClick={() => setAddOpen(true)} data-testid="consoles-add-open">

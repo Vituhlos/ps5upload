@@ -61,7 +61,7 @@ export function Toggle({
         className={[
           "relative inline-flex shrink-0 items-center justify-center",
           "disabled:cursor-not-allowed disabled:opacity-50",
-          "max-md:h-11",
+          "max-md:h-11 pointer-coarse:min-h-[44px]",
         ].join(" ")}
       >
         <span

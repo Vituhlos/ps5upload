@@ -92,9 +92,9 @@ test("a capture taken on another page is in the report on the way back", async (
   const main = page.getByRole("main");
   const captures = main.getByTestId("br-captures").locator("button[aria-pressed]");
   await expect(captures).toHaveCount(1, { timeout: 30_000 });
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Volumes", exact: true }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Storage", exact: true }).click();
   await expect(page).toHaveURL(/\/volumes/);
-  await expect(page.getByRole("heading", { name: "Volumes", exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Storage", exact: true }).filter({ visible: true })).toBeVisible();
   // Taken, and told to the app, while the other page is still on show.
   const taken = page.evaluate(
     () => new Promise<void>((r) => window.addEventListener("ps5upload:screenshot", () => r(), { once: true })),

@@ -63,4 +63,17 @@ test("a card's line under the title is not cut, and the ⋯ still opens its menu
   }
   await captions.first().getByRole("button", { name: /^More actions/ }).click();
   await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // A dialog opened from the page stands over the bottom navigation, not under it.
+  await page.getByRole("button", { name: "More actions", exact: true }).first().click();
+  await page.getByRole("menuitem", { name: "Folders" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const covered = () =>
+    page.evaluate(() => {
+      const nav = document.querySelector("[data-bottom-nav]")!.getBoundingClientRect();
+      const on = document.elementFromPoint(nav.x + nav.width / 2, nav.y + nav.height / 2);
+      return !on?.closest("[data-bottom-nav]");
+    });
+  await expect.poll(covered).toBe(true);
 });

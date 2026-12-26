@@ -114,15 +114,15 @@ export function GameCard(props: GameCardProps) {
   return (
     <Card padded={false} className="p-3.5 sm:p-4">
       <div className="flex flex-col gap-2">
-        <div className="text-sm font-medium">{tr("fpkg.card.game", undefined, "① Game")}</div>
+        <div className="font-semibold tracking-tight">{tr("fpkg.card.game", undefined, "① Game")}</div>
         {/* A modest drop area (the user found the tall one wasteful): one row of what to do and
             the pick buttons, wrapping on a phone. The whole card's window takes the drop. */}
         <div
           data-testid="game-drop"
-          className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-dashed px-3 py-2 text-sm ${
+          className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg text-sm ${
             props.dropActive
-              ? "border-[color-mix(in_srgb,var(--color-accent)_40%,transparent)] bg-[var(--color-accent-soft,transparent)]"
-              : "border-[var(--color-border)]"
+              ? "ring-2 ring-[var(--color-accent)] bg-[var(--color-accent-soft,transparent)]"
+              : ""
           }`}
         >
           <div className="flex min-w-0 items-center gap-2 text-[var(--color-muted)]">
@@ -132,6 +132,7 @@ export function GameCard(props: GameCardProps) {
           {props.canBrowse && (
             <>
               <AddSources
+                primary
                 purpose="workshop-source"
                 className="justify-start!"
                 fileFilters={GAME_FILE_FILTERS}
@@ -154,7 +155,7 @@ export function GameCard(props: GameCardProps) {
                   </Button>
                 )}
               </AddSources>
-              <div className="w-full text-xs text-[var(--color-muted)]" data-testid="add-sources-hint">
+              <div className={props.locked ? "w-full text-xs text-[var(--color-muted)]" : "sr-only"} data-testid="add-sources-hint">
                 {props.locked
                   ? props.queueStarts
                     ? tr(

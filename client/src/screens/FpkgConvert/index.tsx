@@ -11,7 +11,7 @@
 import { useMakeWay } from "../../lib/useMakeWay";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Folder, FolderSearch, HardDrive, Hammer, Send } from "lucide-react";
+import { Folder, FolderSearch, HardDrive,  Send } from "lucide-react";
 
 import { fpkg, type AmprLz4Options, type FpkgEstimates, type FpkgInspection, type ZstdPacks } from "../../api/fpkg";
 import { appLaunch } from "../../api/ps5";
@@ -1298,7 +1298,6 @@ export default function WorkshopScreen() {
     return (
       <div className="app-page flex flex-col gap-3">
         <PageHeader
-          icon={Hammer}
           compact
           title={tr("workshop_title", undefined, "Workshop")}
           description={tr(
@@ -1397,14 +1396,8 @@ export default function WorkshopScreen() {
     <div className="app-page flex flex-col gap-3">
       {makeWayDialog}
       <PageHeader
-        icon={Hammer}
         title={tr("workshop_title", undefined, "Workshop")}
         compact
-        description={tr(
-          "workshop_description_v3",
-          { send: tr("send_title_v2", undefined, "Upload & Install") },
-          "Make a package, a game image or a folder from a game, or look inside an image. The work runs on this computer. To send a game as it is, use {send}.",
-        )}
         right={
           <Button variant="secondary" size="sm" leftIcon={<Send size={14} />} onClick={() => navigate("/send")}>
             {tr("send_title_v2", undefined, "Upload & Install")}
@@ -1756,6 +1749,13 @@ export default function WorkshopScreen() {
         </summary>
         <Card>
     <div className="flex flex-col gap-2.5 text-sm text-[var(--color-muted)]">
+              <p>
+                {tr(
+                  "workshop_description_v3",
+                  { send: tr("send_title_v2", undefined, "Upload & Install") },
+                  "Make a package, a game image or a folder from a game, or look inside an image. The work runs on this computer. To send a game as it is, use {send}.",
+                )}
+              </p>
               <p>
                 {tr(
                   "fpkg.about",
